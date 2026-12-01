@@ -24,6 +24,7 @@ import '../models/profile_data.dart';
 import '../models/progreso_atleta_data.dart';
 import '../models/registro_rutina_data.dart';
 import '../models/rutina_entrenador_data.dart';
+import '../models/usuario_progreso_data.dart';
 import '../widgets/entrenador/dashboard/dashboard_models.dart';
 import '../widgets/entrenador/gestion/gestion_athlete.dart';
 import '../widgets/entrenador/perfil/perfil_model.dart';
@@ -618,6 +619,17 @@ class ApiService {
     final tz = tzOffsetMinutes ?? -DateTime.now().timeZoneOffset.inMinutes;
     final data = await get('/ia/progreso?tz=$tz');
     return ProgresoAtletaResponse.fromJson(
+      Map<String, dynamic>.from(data as Map),
+    );
+  }
+
+  /// Obtiene el progreso y estadísticas del atleta (`GET /api/usuario/progreso/?periodo=...`).
+  Future<UsuarioProgresoResponse> usuarioProgreso({
+    String periodo = 'Últimos 30 días',
+  }) async {
+    final encoded = Uri.encodeQueryComponent(periodo);
+    final data = await get('/usuario/progreso/?periodo=$encoded');
+    return UsuarioProgresoResponse.fromJson(
       Map<String, dynamic>.from(data as Map),
     );
   }
