@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import '../models/coach_link_data.dart';
 import '../models/equipo.dart';
 import '../models/estadisticas_entrenador_data.dart';
+import '../models/historial_sesion_data.dart';
 import '../models/my_level_data.dart';
 import '../models/my_matches_data.dart';
 import '../models/my_teams_data.dart';
@@ -632,6 +633,55 @@ class ApiService {
     return UsuarioProgresoResponse.fromJson(
       Map<String, dynamic>.from(data as Map),
     );
+  }
+
+  /// Lista sesiones de análisis IA por técnica (`GET /api/ia/analisis/sesiones`).
+  Future<List<HistorialSesionResumen>> listarSesionesAnalisis({
+    required String tecnica,
+    int limite = 50,
+    int desplazamiento = 0,
+  }) async {
+    final t = Uri.encodeQueryComponent(tecnica);
+    final raw = await get(
+      '/ia/analisis/sesiones?tecnica=$t&limite=$limite&desplazamiento=$desplazamiento',
+    );
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map(
+          (m) =>
+              HistorialSesionResumen.fromJson(Map<String, dynamic>.from(m)),
+        )
+        .toList();
+  }
+
+  /// Lista todas las sesiones de análisis del atleta en todas las técnicas
+  /// (`remate`, `saque`, `recepcion`, `bloqueo`, `pase`) ordenadas por fecha descendente.
+  Future<List<HistorialSesionResumen>> listarTodasSesionesAnalisis({
+    int limitePorTecnica = 50,
+  }) async {
+    const tecnicas = ['remate', 'saque', 'recepcion', 'bloqueo', 'pase'];
+    final listas = await Future.wait(
+      tecnicas.map(
+        (t) => listarSesionesAnalisis(tecnica: t, limite: limitePorTecnica),
+      ),
+    );
+    final todas = listas.expand((l) => l).toList()
+      ..sort((a, b) => b.creadoEn.compareTo(a.creadoEn));
+    return todas;
+  }
+
+  /// Obtiene el detalle completo de una sesión (`GET /api/ia/analisis/sesiones/<id>`).
+  Future<HistorialSesionDetalle> detalleSesionAnalisis(int sesionId) async {
+    final raw = await get('/ia/analisis/sesiones/$sesionId');
+    return HistorialSesionDetalle.fromJson(
+      Map<String, dynamic>.from(raw as Map),
+    );
+  }
+
+  /// Elimina una sesión de análisis (`DELETE /api/ia/analisis/sesiones/<id>`).
+  Future<void> eliminarSesionAnalisis(int sesionId) async {
+    await delete('/ia/analisis/sesiones/$sesionId');
   }
 
   /// Obtiene el contador de avisos/notificaciones sin leer (`GET /api/ia/avisos/contador`).
