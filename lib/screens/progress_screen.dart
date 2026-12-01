@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
-import '../models/progress_data.dart';
-import '../theme/routine_colors.dart';
-import '../widgets/usuario/progreso/frequent_errors_card.dart';
-import '../widgets/usuario/progreso/performance_chart_card.dart';
-import '../widgets/usuario/progreso/progress_stat_cards.dart';
-import '../widgets/usuario/progreso/technique_donut_card.dart';
+import '../models/usuario_progreso_data.dart';
+import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../theme/dash_colors.dart';
 import '../widgets/usuario/drawer/menu_button.dart';
+import '../widgets/usuario/progreso/progreso_fortalezas_card.dart';
+import '../widgets/usuario/progreso/progreso_header_bar.dart';
+import '../widgets/usuario/progreso/progreso_kpi_grid.dart';
+import '../widgets/usuario/progreso/progreso_precision_gestos_card.dart';
+import '../widgets/usuario/progreso/progreso_salto_chart_card.dart';
+import '../widgets/usuario/progreso/progreso_state_views.dart';
+import 'analysis_screen.dart';
+import 'routines_screen.dart';
 
+/// Pantalla "Progreso y Estadísticas" (`/usuario/progreso`)
+/// conectada a `GET /api/usuario/progreso/?periodo=...`.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
 
@@ -14,99 +22,174 @@ class ProgressScreen extends StatefulWidget {
   State<ProgressScreen> createState() => _ProgressScreenState();
 }
 
-class _ProgressScreenState extends State<ProgressScreen> {
-  // TODO: reemplazar por datos reales según el periodo elegido.
-  final ProgressData _data = ProgressData.sample;
+enum _ScreenState { loading, error, ready }
 
-  static const _periods = [
-    'Últimos 7 días',
-    'Últimos 30 días',
-    'Últimos 90 días',
-  ];
-  String _period = 'Últimos 30 días';
+class _ProgressScreenState extends State<ProgressScreen> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  ProgresoPeriodoOption _periodo = kProgresoPeriodos[1]; // 30 días por defecto
+  _ScreenState _estado = _ScreenState.loading;
+  String _error = '';
+  UsuarioProgresoResponse _data = const UsuarioProgresoResponse();
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar({bool silent = false}) async {
+    final targetApi = _periodo.apiValue;
+    if (!silent && mounted) {
+      setState(() {
+        _estado = _ScreenState.loading;
+        _error = '';
+      });
+    }
+
+    try {
+      final res = await ApiService().usuarioProgreso(periodo: targetApi);
+      if (!mounted || _periodo.apiValue != targetApi) return;
+      setState(() {
+        _data = res;
+        _error = '';
+        _estado = _ScreenState.ready;
+      });
+    } on ApiException catch (e) {
+      if (!mounted || _periodo.apiValue != targetApi) return;
+      if (e.statusCode != 401) {
+        showAppToast(context, e.message, type: 'error');
+      }
+      setState(() {
+        _error = e.message;
+        if (!silent) _estado = _ScreenState.error;
+      });
+    } catch (_) {
+      if (!mounted || _periodo.apiValue != targetApi) return;
+      const msg = 'No se pudo conectar con el servidor.';
+      showAppToast(context, msg, type: 'error');
+      setState(() {
+        _error = msg;
+        if (!silent) _estado = _ScreenState.error;
+      });
+    }
+  }
+
+  void _onPeriodoChanged(ProgresoPeriodoOption next) {
+    if (next.apiValue == _periodo.apiValue) return;
+    setState(() => _periodo = next);
+    _cargar();
+  }
+
+  void _irA(Widget screen) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => screen),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: RoutineColors.background,
-      appBar: AppBar(
-        backgroundColor: RoutineColors.background,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        leading: const MenuButton(),
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text(
-          'Progreso',
-          style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white),
-        ),
-      ),
-      drawer: const UserDrawer(
-        selectedId: 'progreso',
-      ), // cambia el id en cada archivo
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: RoutineColors.card,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: RoutineColors.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 16),
-                ProgressStatCards(data: _data),
-                const SizedBox(height: 16),
-                PerformanceChartCard(values: _data.evolution),
-                const SizedBox(height: 16),
-                FrequentErrorsCard(errors: _data.errors),
-                const SizedBox(height: 16),
-                TechniqueDonutCard(techniques: _data.techniques),
-              ],
-            ),
+      key: _scaffoldKey,
+      backgroundColor: DashColors.bg,
+      drawer: const UserDrawer(selectedId: 'progreso'),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppGradients.userPanelBg),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              ProgresoTopBar(
+                onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  color: DashColors.cyan,
+                  backgroundColor: DashColors.card,
+                  onRefresh: () => _cargar(silent: true),
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1080),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ProgresoHeaderSection(
+                              periodo: _periodo,
+                              onPeriodoChanged: _onPeriodoChanged,
+                            ),
+                            _buildBody(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildHeader() {
-    return Row(
+  Widget _buildBody() {
+    if (_estado == _ScreenState.loading) {
+      return const ProgresoLoadingSkeleton();
+    }
+    if (_estado == _ScreenState.error) {
+      return ProgresoErrorCard(
+        message: _error,
+        onRetry: _cargar,
+      );
+    }
+    if (!_data.tieneDatos) {
+      return ProgresoEmptyCard(
+        onStartAnalysis: () => _irA(const AnalysisScreen()),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Expanded(
-          child: Text(
-            'Resumen de progreso',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+        ProgresoKpiGrid(
+          data: _data,
+          periodoLabel: _periodo.label,
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: RoutineColors.cardDark,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: RoutineColors.border),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: _period,
-              dropdownColor: RoutineColors.cardDark,
-              iconEnabledColor: Colors.white,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
-              items: _periods
-                  .map((p) => DropdownMenuItem(value: p, child: Text(p)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) setState(() => _period = v);
-              },
-            ),
-          ),
+        const SizedBox(height: AppSpacing.dashSectionGap),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final chart = ProgresoSaltoChartCard(
+              serieRaw: _data.evolucionSalto,
+            );
+            final gestos = ProgresoPrecisionGestosCard(
+              rendimientoPorTecnica: _data.rendimientoPorTecnica,
+            );
+            if (constraints.maxWidth >= 860) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: chart),
+                  const SizedBox(width: AppSpacing.dashGap),
+                  Expanded(child: gestos),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                chart,
+                const SizedBox(height: AppSpacing.dashGap),
+                gestos,
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: AppSpacing.dashSectionGap),
+        ProgresoFortalezasCard(
+          data: _data,
+          onIrARutinas: () => _irA(const RoutinesScreen()),
         ),
       ],
     );
