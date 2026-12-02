@@ -26,6 +26,7 @@ import '../models/progreso_atleta_data.dart';
 import '../models/registro_rutina_data.dart';
 import '../models/reporte_entrenador_data.dart';
 import '../models/rutina_entrenador_data.dart';
+import '../models/sesion_analisis_payload.dart';
 import '../models/usuario_progreso_data.dart';
 import '../widgets/entrenador/dashboard/dashboard_models.dart';
 import '../widgets/entrenador/gestion/gestion_athlete.dart';
@@ -678,6 +679,19 @@ class ApiService {
     return HistorialSesionDetalle.fromJson(
       Map<String, dynamic>.from(raw as Map),
     );
+  }
+
+  /// Guarda una sesión de análisis IA (`POST /api/ia/analisis/sesiones`).
+  /// Si el JWT expiró (401), redirige a `LoginScreen` automáticamente.
+  /// En 400/403/404/429 propaga `ApiException` con el `detail` exacto del backend.
+  Future<Map<String, dynamic>> guardarSesionAnalisis(
+    SesionAnalisisPayload payload,
+  ) async {
+    final raw = await post('/ia/analisis/sesiones', payload.toJson());
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+    return const <String, dynamic>{};
   }
 
   /// Elimina una sesión de análisis (`DELETE /api/ia/analisis/sesiones/<id>`).
