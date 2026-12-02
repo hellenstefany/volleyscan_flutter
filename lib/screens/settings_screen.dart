@@ -145,7 +145,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onRefresh: _loadConfig,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      16,
+                      16,
+                      28 + MediaQuery.of(context).padding.bottom,
+                    ),
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 960),

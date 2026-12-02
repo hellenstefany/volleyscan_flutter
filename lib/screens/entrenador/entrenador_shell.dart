@@ -104,7 +104,7 @@ class _EntrenadorShellState extends State<EntrenadorShell> {
           ),
           body: Stack(
             children: [
-              _page(),
+              SafeArea(bottom: false, child: _page()),
               Positioned(
                 top: 12,
                 left: 12,
