@@ -24,6 +24,7 @@ import '../models/preferences_data.dart';
 import '../models/profile_data.dart';
 import '../models/progreso_atleta_data.dart';
 import '../models/registro_rutina_data.dart';
+import '../models/reporte_entrenador_data.dart';
 import '../models/rutina_entrenador_data.dart';
 import '../models/usuario_progreso_data.dart';
 import '../widgets/entrenador/dashboard/dashboard_models.dart';
@@ -1467,6 +1468,38 @@ class ApiService {
     throw const ApiException(
       statusCode: 0,
       message: 'No se pudieron cargar las estadísticas.',
+    );
+  }
+
+  // ---------- Reportes del Entrenador (/api/ia/reportes/entrenador) ----------
+
+  /// Genera el reporte del entrenador (`GET /api/ia/reportes/entrenador`)
+  /// para `tipo` (`individual`, `grupal`, `fechas`), rango `desde`..`hasta` (`YYYY-MM-DD`),
+  /// y opcionalmente `atletaId` (obligatorio si `tipo == 'individual'`) o `equipoId`.
+  Future<ReporteEntrenadorData> obtenerReporteEntrenador({
+    required String tipo,
+    required String desde,
+    required String hasta,
+    int? atletaId,
+    int? equipoId,
+  }) async {
+    final tz = -DateTime.now().timeZoneOffset.inMinutes;
+    final params = <String, String>{
+      'tipo': tipo,
+      'desde': desde,
+      'hasta': hasta,
+      'tz': '$tz',
+      if (atletaId != null) 'atleta': '$atletaId',
+      if (equipoId != null) 'equipo': '$equipoId',
+    };
+    final query = Uri(queryParameters: params).query;
+    final data = await get('/ia/reportes/entrenador?$query');
+    if (data is Map) {
+      return ReporteEntrenadorData.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw const ApiException(
+      statusCode: 0,
+      message: 'No se pudo generar el reporte.',
     );
   }
 
