@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../../models/analysis_data.dart';
-import '../../../theme/routine_colors.dart';
+import '../../../theme/app_theme.dart';
+import '../../../theme/dash_colors.dart';
 
-const _currentColor = Color(0xFF3B82F6);
-const _rangeColor = Color(0xFF1E3A8A);
-
-/// Panel "Medición en vivo".
+/// Panel "Medición en vivo" conectado a los ángulos de `PoseGeometry`.
 class AnalysisMeasurePanel extends StatelessWidget {
   final AnalysisData data;
   final VoidCallback onResetRanges;
@@ -20,45 +19,49 @@ class AnalysisMeasurePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: RoutineColors.cardDark,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: RoutineColors.border),
+        color: DashColors.cardDark,
+        borderRadius: BorderRadius.circular(AppRadii.authCard),
+        border: Border.all(color: DashColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Medición en vivo',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (final j in data.joints) _JointRow(joint: j),
-          _TrunkRow(trunk: data.trunk),
-          const SizedBox(height: 14),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _legend(_currentColor, 'Actual'),
-              const SizedBox(width: 18),
-              _legend(_rangeColor, 'Rango de la sesión'),
+              const Text(
+                'Medición en vivo',
+                style: TextStyle(
+                  color: DashColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              TextButton(
+                onPressed: onResetRanges,
+                style: TextButton.styleFrom(
+                  foregroundColor: DashColors.accent2,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                child: const Text(
+                  'Reiniciar rangos',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
+              ),
             ],
           ),
+          const SizedBox(height: 8),
+          for (final j in data.joints) _JointRow(joint: j),
+          _TrunkRow(trunk: data.trunk),
           const SizedBox(height: 12),
-          GestureDetector(
-            onTap: onResetRanges,
-            child: Text(
-              'Reiniciar rangos',
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.35),
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+          Row(
+            children: [
+              _legend(DashColors.blueLight, 'Actual'),
+              const SizedBox(width: 18),
+              _legend(DashColors.blue, 'Rango de la sesión'),
+            ],
           ),
         ],
       ),
@@ -70,8 +73,8 @@ class AnalysisMeasurePanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 20,
-          height: 8,
+          width: 18,
+          height: 7,
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(4),
@@ -80,7 +83,7 @@ class AnalysisMeasurePanel extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           text,
-          style: const TextStyle(color: RoutineColors.textMuted, fontSize: 13),
+          style: const TextStyle(color: DashColors.textMuted, fontSize: 12.5),
         ),
       ],
     );
@@ -94,9 +97,9 @@ class _RowShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: Colors.white.withOpacity(0.07))),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: DashColors.borderSubtle)),
       ),
       child: child,
     );
@@ -104,10 +107,10 @@ class _RowShell extends StatelessWidget {
 }
 
 const _labelStyle = TextStyle(
-  color: RoutineColors.textMuted,
+  color: DashColors.textMuted,
   fontSize: 11,
   fontWeight: FontWeight.w700,
-  letterSpacing: 1.2,
+  letterSpacing: 1.0,
 );
 
 String _fmt(double? v) => v == null ? '—' : '${v.round()}°';
@@ -120,26 +123,21 @@ class _JointRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return _RowShell(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
-            width: 70,
+            width: 68,
             child: Text(
               joint.name,
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 15,
+                color: DashColors.textPrimary,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          Expanded(
-            child: _Side(label: 'IZQ', reading: joint.left),
-          ),
+          Expanded(child: _Side(label: 'IZQ', reading: joint.left)),
           const SizedBox(width: 12),
-          Expanded(
-            child: _Side(label: 'DER', reading: joint.right),
-          ),
+          Expanded(child: _Side(label: 'DER', reading: joint.right)),
         ],
       ),
     );
@@ -163,7 +161,7 @@ class _Side extends StatelessWidget {
             Text(_fmt(reading.current), style: _labelStyle),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         AngleBar(reading: reading, maxValue: 180),
       ],
     );
@@ -178,15 +176,14 @@ class _TrunkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return _RowShell(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const SizedBox(
-            width: 70,
+            width: 68,
             child: Text(
               'Tronco',
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 15,
+                color: DashColors.textPrimary,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -208,7 +205,7 @@ class _TrunkRow extends StatelessWidget {
                     Text(_fmt(trunk.current), style: _labelStyle),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 AngleBar(reading: trunk, maxValue: 90, showCenterTick: false),
               ],
             ),
@@ -219,7 +216,7 @@ class _TrunkRow extends StatelessWidget {
   }
 }
 
-/// Barra con marca actual y rango de la sesión.
+/// Barra con marca actual y rango acumulado de la sesión.
 class AngleBar extends StatelessWidget {
   final AngleReading reading;
   final double maxValue;
@@ -251,19 +248,18 @@ class _BarPainter extends CustomPainter {
 
   _BarPainter(this.r, this.maxValue, this.showCenterTick);
 
-  double _x(double v, double w) =>
-      (v / maxValue).clamp(0.0, 1.0).toDouble() * w;
+  double _x(double v, double w) => (v / maxValue).clamp(0.0, 1.0) * w;
 
   @override
   void paint(Canvas canvas, Size size) {
     final radius = Radius.circular(size.height / 2);
     final track = RRect.fromRectAndRadius(Offset.zero & size, radius);
 
-    canvas.drawRRect(track, Paint()..color = const Color(0xFF0A1022));
+    canvas.drawRRect(track, Paint()..color = DashColors.bg);
     canvas.drawRRect(
       track,
       Paint()
-        ..color = Colors.white.withOpacity(0.1)
+        ..color = DashColors.border2
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     );
@@ -274,7 +270,7 @@ class _BarPainter extends CustomPainter {
       if (x2 - x1 < 4) x2 = x1 + 4;
       canvas.drawRRect(
         RRect.fromLTRBR(x1, 0, x2, size.height, radius),
-        Paint()..color = _rangeColor,
+        Paint()..color = DashColors.blue.withValues(alpha: 0.55),
       );
     }
 
@@ -283,7 +279,7 @@ class _BarPainter extends CustomPainter {
         Offset(size.width / 2, 0),
         Offset(size.width / 2, size.height),
         Paint()
-          ..color = Colors.white.withOpacity(0.25)
+          ..color = DashColors.border2
           ..strokeWidth = 1,
       );
     }
@@ -298,7 +294,7 @@ class _BarPainter extends CustomPainter {
           size.height,
           const Radius.circular(2),
         ),
-        Paint()..color = _currentColor,
+        Paint()..color = DashColors.blueLight,
       );
     }
   }
