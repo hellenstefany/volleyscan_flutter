@@ -11,13 +11,15 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mediaPadding = MediaQuery.of(context).padding;
+
     return Scaffold(
       // El degradado de fondo lo pone main.dart.
       backgroundColor: Colors.transparent,
-      appBar: const TopBar(),
-      body: const SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 28),
-        child: Column(
+      appBar: TopBar(topPadding: mediaPadding.top),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 28 + mediaPadding.bottom),
+        child: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             HeroSection(),

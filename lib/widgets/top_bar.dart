@@ -10,18 +10,23 @@ const _indigo = Color(0xFF6366F1);
 const _links = ['Inicio', 'Tecnología', 'Métricas', 'Planes'];
 
 class TopBar extends StatelessWidget implements PreferredSizeWidget {
-  const TopBar({super.key});
+  final double topPadding;
+
+  const TopBar({super.key, this.topPadding = 0});
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => Size.fromHeight(64 + topPadding);
 
   @override
   Widget build(BuildContext context) {
+    final topInset =
+        topPadding > 0 ? topPadding : MediaQuery.of(context).padding.top;
+
     return Material(
       color: _bg,
       child: Container(
-        height: 64,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        height: 64 + topInset,
+        padding: EdgeInsets.fromLTRB(16, topInset, 16, 0),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(color: Colors.white.withOpacity(0.07)),
