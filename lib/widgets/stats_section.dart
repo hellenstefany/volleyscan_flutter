@@ -17,32 +17,38 @@ class StatsSection extends StatelessWidget {
           trailing: Tag('LIVE DATA', AppColors.cyan),
         ),
         const SizedBox(height: 14),
-        const Row(
-          children: [
-            Expanded(
-              child: _StatCard('38%+', 'Mejora Promedio',
-                  'En salto y potencia de remate', AppColors.gold),
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: _StatCard('120+', 'Atletas Analizados',
-                  'Clubes de 1ª división', AppColors.cyan),
-            ),
-          ],
+        const IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _StatCard('38%+', 'Mejora Promedio',
+                    'En salto y potencia de remate', AppColors.gold),
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: _StatCard('120+', 'Atletas Analizados',
+                    'Clubes de 1ª división', AppColors.cyan),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
-        const Row(
-          children: [
-            Expanded(
-              child: _StatCard('95%', 'Satisfacción', 'Índice en entrenadores',
-                  AppColors.gold),
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: _StatCard('10000+', 'Sesiones Procesadas',
-                  'Clips de video analizados', AppColors.cyan),
-            ),
-          ],
+        const IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _StatCard('95%', 'Satisfacción',
+                    'Índice en entrenadores', AppColors.gold),
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: _StatCard('10000+', 'Sesiones Procesadas',
+                    'Clips de video analizados', AppColors.cyan),
+              ),
+            ],
+          ),
         ),
       ],
     );
