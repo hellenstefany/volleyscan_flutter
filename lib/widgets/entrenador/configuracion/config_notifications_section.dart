@@ -6,6 +6,8 @@ import 'config_field_row.dart';
 import 'config_section_header.dart';
 import 'config_toggle.dart';
 
+/// Sección Notificaciones de Configuración del Entrenador,
+/// conectada a `notif_sesion`, `notif_analisis` y `notif_contenido`.
 class ConfigNotificationsSection extends StatelessWidget {
   final Map<String, dynamic> values;
   final ConfigSetter onSet;
@@ -26,38 +28,27 @@ class ConfigNotificationsSection extends StatelessWidget {
       children: [
         const ConfigSectionHeader(
           'Notificaciones',
-          'Controla qué alertas recibes y por qué canal.',
+          'Elige qué avisos deseas recibir en tu panel de entrenador.',
         ),
         ConfigCard(
-          title: 'Canales',
+          title: 'Alertas y recordatorios',
           children: [
             ConfigFieldRow(
-              name: 'Notificaciones push',
-              desc: 'Alertas en el navegador',
-              trailing: _toggle('push'),
+              name: 'Recordatorios de sesión',
+              desc: 'Avisos sobre entrenamientos, horarios y eventos próximos',
+              trailing: _toggle('notif_sesion'),
             ),
             ConfigFieldRow(
-              name: 'Email',
-              desc: 'Resumen diario',
-              trailing: _toggle('email'),
+              name: 'Análisis completados',
+              desc: 'Notificaciones cuando tus deportistas registren análisis IA',
+              trailing: _toggle('notif_analisis'),
             ),
             ConfigFieldRow(
-              name: 'SMS',
-              desc: 'Solo alertas críticas',
-              trailing: _toggle('sms'),
+              name: 'Nuevo contenido y novedades',
+              desc: 'Consejos técnicos y actualizaciones de la plataforma',
+              trailing: _toggle('notif_contenido'),
               last: true,
             ),
-          ],
-        ),
-        ConfigCard(
-          title: 'Tipo de alertas',
-          children: [
-            for (var i = 0; i < configNotifTypes.length; i++)
-              ConfigFieldRow(
-                name: configNotifTypes[i],
-                trailing: _toggle('n:${configNotifTypes[i]}'),
-                last: i == configNotifTypes.length - 1,
-              ),
           ],
         ),
       ],

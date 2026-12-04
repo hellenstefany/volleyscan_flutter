@@ -5,8 +5,7 @@ import '../../../theme/app_theme.dart';
 import 'dashboard_models.dart';
 import 'dashboard_theme.dart';
 
-/// Modal "Nueva Sesión" conectado a `POST /api/panel/horarios` (`saveSession` en `page.jsx`).
-/// Devuelve el título de la sesión creada si se guardó, o `null` si se cancela.
+/// Modal "Nueva Sesión" unificado con `POST /api/ia/horario` (mismo contrato que `HorarioScreen`).
 class DashboardSessionDialog extends StatefulWidget {
   const DashboardSessionDialog({super.key});
 
@@ -69,16 +68,17 @@ class _DashboardSessionDialogState extends State<DashboardSessionDialog> {
 
     setState(() => _saving = true);
     try {
-      await ApiService().crearHorarioEntrenador(
-        titulo: title,
-        tipoEvento: _tipo,
-        fecha: _fechaIso,
-        horaInicio: _horaInicioIso,
-        horaFin: horaFin,
-        ubicacion: _ubicacionCtrl.text,
-        notas: _notesCtrl.text,
-        estado: 'programado',
-      );
+      final ubicacion = _ubicacionCtrl.text.trim();
+      final notas = _notesCtrl.text.trim();
+      await ApiService().crearEventoHorarioEntrenador({
+        'titulo': title,
+        'tipo': _tipo,
+        'fecha': _fechaIso,
+        'horaInicio': _horaInicioIso,
+        'horaFin': horaFin,
+        if (ubicacion.isNotEmpty) 'ubicacion': ubicacion,
+        if (notas.isNotEmpty) 'notas': notas,
+      });
       if (!mounted) return;
       Navigator.of(context).pop(title);
     } on ApiException catch (e) {
@@ -88,290 +88,196 @@ class _DashboardSessionDialogState extends State<DashboardSessionDialog> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      showAppToast(
-        context,
-        'Error al guardar la sesión en el servidor',
-        type: 'error',
-      );
+      showAppToast(context, 'Error al guardar la sesión en el servidor', type: 'error');
     }
   }
 
   InputDecoration _inputDeco({String? hint}) => InputDecoration(
-    isDense: true,
-    filled: true,
-    fillColor: DashboardTheme.bgSecondary,
-    hintText: hint,
-    hintStyle: const TextStyle(fontSize: 13, color: DashboardTheme.textMuted),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(color: DashboardTheme.border),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(color: DashboardTheme.blue),
-    ),
-  );
+        isDense: true,
+        filled: true,
+        fillColor: DashboardTheme.bgSecondary,
+        hintText: hint,
+        hintStyle: const TextStyle(fontSize: 13, color: DashboardTheme.textMuted),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: DashboardTheme.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: DashboardTheme.blue),
+        ),
+      );
 
   Widget _label(String t) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Text(
-      t.toUpperCase(),
-      style: const TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.6,
-        color: DashboardTheme.textSecondary,
-      ),
-    ),
-  );
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text(
+          t.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.6,
+            color: DashboardTheme.textSecondary,
+          ),
+        ),
+      );
 
   Widget _tapField(String text, VoidCallback onTap) => InkWell(
-    borderRadius: BorderRadius.circular(10),
-    onTap: _saving ? null : onTap,
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: DashboardTheme.bgSecondary,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: DashboardTheme.border),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 14, color: DashboardTheme.textPrimary),
-      ),
-    ),
-  );
+        onTap: _saving ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: DashboardTheme.bgSecondary,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: DashboardTheme.border),
+          ),
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 13.5, color: DashboardTheme.textPrimary),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: DashboardTheme.bgCard,
-      insetPadding: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: DashboardTheme.border),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
+        constraints: const BoxConstraints(maxWidth: 460),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.all(22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Nueva Sesión',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: DashboardTheme.textPrimary,
+                  const Expanded(
+                    child: Text(
+                      'Nueva Sesión',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: DashboardTheme.textPrimary,
+                      ),
                     ),
                   ),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: _saving
-                        ? null
-                        : () => Navigator.of(context).maybePop(),
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: DashboardTheme.border),
-                      ),
-                      child: const Icon(
-                        Icons.close,
-                        size: 16,
-                        color: DashboardTheme.textSecondary,
-                      ),
-                    ),
+                  IconButton(
+                    onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, color: DashboardTheme.textSecondary),
                   ),
                 ],
               ),
-              const SizedBox(height: 22),
-              _label('Título de la sesión'),
+              const SizedBox(height: 12),
+              _label('Título'),
               TextField(
                 controller: _titleCtrl,
                 enabled: !_saving,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: DashboardTheme.textPrimary,
-                ),
-                cursorColor: DashboardTheme.blue,
-                decoration: _inputDeco(hint: 'Ej. Entrenamiento de recepción'),
+                style: const TextStyle(color: DashboardTheme.textPrimary, fontSize: 13.5),
+                decoration: _inputDeco(hint: 'Ej: Entrenamiento de bloqueo'),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               _label('Tipo de evento'),
               DropdownButtonFormField<String>(
                 initialValue: _tipo,
-                isExpanded: true,
                 dropdownColor: DashboardTheme.bgCard,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: DashboardTheme.textPrimary,
-                ),
+                style: const TextStyle(color: DashboardTheme.textPrimary, fontSize: 13.5),
                 decoration: _inputDeco(),
-                items: dashboardTipoEventoOptions
-                    .map(
-                      (opt) => DropdownMenuItem(
-                        value: opt.$1,
-                        child: Text(opt.$2),
-                      ),
-                    )
-                    .toList(),
-                onChanged: _saving
-                    ? null
-                    : (v) {
-                        if (v != null) setState(() => _tipo = v);
-                      },
+                items: [
+                  for (final opt in dashboardTipoEventoOptions)
+                    DropdownMenuItem(value: opt.$1, child: Text(opt.$2)),
+                ],
+                onChanged: _saving ? null : (v) => setState(() => _tipo = v ?? _tipo),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _label('Fecha'),
                         _tapField(_fechaIso, _pickDate),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _label('Hora de inicio'),
+                        _label('Hora inicio'),
                         _tapField(_horaInicioIso, _pickTime),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _label('Duración (minutos)'),
+                        _label('Duración (min)'),
                         TextField(
                           controller: _durationCtrl,
                           enabled: !_saving,
                           keyboardType: TextInputType.number,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: DashboardTheme.textPrimary,
-                          ),
-                          cursorColor: DashboardTheme.blue,
-                          decoration: _inputDeco(),
+                          style: const TextStyle(color: DashboardTheme.textPrimary, fontSize: 13.5),
+                          decoration: _inputDeco(hint: '90'),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _label('Ubicación'),
                         TextField(
                           controller: _ubicacionCtrl,
                           enabled: !_saving,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: DashboardTheme.textPrimary,
-                          ),
-                          cursorColor: DashboardTheme.blue,
-                          decoration: _inputDeco(hint: 'Cancha principal'),
+                          style: const TextStyle(color: DashboardTheme.textPrimary, fontSize: 13.5),
+                          decoration: _inputDeco(hint: 'Cancha 1'),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               _label('Notas'),
               TextField(
                 controller: _notesCtrl,
                 enabled: !_saving,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: DashboardTheme.textPrimary,
-                ),
-                cursorColor: DashboardTheme.blue,
-                decoration: _inputDeco(),
+                maxLines: 2,
+                style: const TextStyle(color: DashboardTheme.textPrimary, fontSize: 13.5),
+                decoration: _inputDeco(hint: 'Observaciones opcionales'),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
               Row(
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Expanded(
-                    flex: 1,
-                    child: OutlinedButton(
-                      onPressed: _saving
-                          ? null
-                          : () => Navigator.of(context).maybePop(),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: DashboardTheme.textSecondary,
-                        side: const BorderSide(color: DashboardTheme.border),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: const Text(
-                        'Cancelar',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
+                  TextButton(
+                    onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                    child: const Text('Cancelar'),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: Opacity(
-                      opacity: _saving ? 0.7 : 1,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: _saving ? null : _saveSession,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            gradient: AppGradients.sidebarLogoIcon,
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: [
-                              BoxShadow(
-                                color: DashboardTheme.blue.withValues(
-                                  alpha: 0.3,
-                                ),
-                                blurRadius: 15,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            _saving ? 'Guardando…' : 'Crear sesión',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
+                  ElevatedButton(
+                    onPressed: _saving ? null : _saveSession,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: DashboardTheme.blue,
+                      foregroundColor: Colors.white,
                     ),
+                    child: Text(_saving ? 'Guardando…' : 'Guardar sesión'),
                   ),
                 ],
               ),

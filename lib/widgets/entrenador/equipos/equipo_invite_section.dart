@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../models/equipo.dart';
 import '../../../theme/app_theme.dart';
@@ -158,6 +159,14 @@ class _EquipoCajaEnlaceState extends State<EquipoCajaEnlace> {
     });
   }
 
+  Future<void> _compartir() async {
+    await SharePlus.instance.share(
+      ShareParams(
+        text: 'Únete a mi equipo en VolleyScan: ${widget.resultado.enlace}',
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.resultado;
@@ -203,6 +212,8 @@ class _EquipoCajaEnlaceState extends State<EquipoCajaEnlace> {
               ),
               const SizedBox(width: 8),
               EquipoSecButton(label: _copiado ? '¡Copiado!' : 'Copiar', mini: true, onTap: _copiar),
+              const SizedBox(width: 6),
+              EquipoPrimButton(label: 'Compartir', mini: true, onTap: _compartir),
             ],
           ),
         ],

@@ -10,11 +10,21 @@ import '../utils/bottom_nav_router.dart';
 import '../widgets/usuario/analisis/analysis_camera_panel.dart';
 import '../widgets/usuario/analisis/analysis_controls_bar.dart';
 import '../widgets/usuario/analisis/analysis_measure_panel.dart';
+import '../widgets/usuario/analisis/guided_routine_overlay.dart';
 import '../widgets/usuario/drawer/menu_button.dart';
 import '../widgets/usuario/shared/dashboard_bottom_nav.dart';
 
 class AnalysisScreen extends StatefulWidget {
-  const AnalysisScreen({super.key});
+  const AnalysisScreen({
+    super.key,
+    this.rutinaId,
+    this.modoGuiado = false,
+    this.gestoObjetivo,
+  });
+
+  final int? rutinaId;
+  final bool modoGuiado;
+  final String? gestoObjetivo;
 
   @override
   State<AnalysisScreen> createState() => _AnalysisScreenState();
@@ -27,11 +37,17 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
 
   bool _cameraOn = false;
   bool _isSaving = false;
+  bool _guidedActive = false;
   int? _lastScore;
 
   @override
   void initState() {
     super.initState();
+    _guidedActive = widget.modoGuiado && widget.rutinaId != null;
+    final gesto = widget.gestoObjetivo?.trim().toLowerCase();
+    if (gesto != null && gesto.isNotEmpty) {
+      _detector.setTecnica(gesto);
+    }
     _loadUserLevel();
   }
 
@@ -162,6 +178,12 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
+                if (_guidedActive && widget.rutinaId != null)
+                  GuidedRoutineOverlay(
+                    rutinaId: widget.rutinaId!,
+                    gestoObjetivo: widget.gestoObjetivo,
+                    onExit: () => setState(() => _guidedActive = false),
+                  ),
                 AnalysisControlsBar(
                   selectedTechnique: _detector.tecnica,
                   onTechniqueChanged: _onTechniqueChanged,

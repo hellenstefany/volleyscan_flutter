@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import '../models/preferences_data.dart';
 import '../models/profile_data.dart';
 import '../services/api_service.dart';
+import '../services/usuario_extra_api.dart';
 import '../theme/app_theme.dart';
 import '../theme/dash_colors.dart';
 import '../utils/bottom_nav_router.dart';
-import '../widgets/usuario/shared/dash_card.dart';
-import '../widgets/usuario/shared/dashboard_bottom_nav.dart';
 import '../widgets/usuario/drawer/menu_button.dart';
 import '../widgets/usuario/perfil/personal_info_form.dart';
 import '../widgets/usuario/perfil/preferences_form.dart';
+import '../widgets/usuario/perfil/profile_header_bar.dart';
+import '../widgets/usuario/perfil/profile_photo_picker.dart';
 import '../widgets/usuario/perfil/profile_section_tabs.dart';
 import '../widgets/usuario/perfil/profile_summary_card.dart';
 import '../widgets/usuario/perfil/security_form.dart';
+import '../widgets/usuario/shared/dashboard_bottom_nav.dart';
+import 'login_screen.dart';
 
 /// Pantalla "Perfil de Usuario" alineada con `VolleyScan_Next/src/app/usuario/perfil/page.jsx`.
 class ProfileScreen extends StatefulWidget {
@@ -28,7 +30,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-  final _picker = ImagePicker();
+  final _photoPicker = ProfilePhotoPicker();
 
   ProfileSection _section = ProfileSection.personal;
   bool _loading = true;
@@ -37,10 +39,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   ProfileData? _profile;
   PreferencesData? _prefs;
-
-  static const _maxPhotoBytes = 2 * 1024 * 1024; // 2 MB
-  static const _allowedExts = {'jpg', 'jpeg', 'png', 'webp'};
-  static const _allowedMimes = {'image/jpeg', 'image/png', 'image/webp'};
 
   @override
   void initState() {
@@ -107,40 +105,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _deleteAccount() async {
+    try {
+      await ApiService().eliminarCuentaUsuario();
+      if (!mounted) return;
+      showAppToast(context, 'Tu cuenta ha sido eliminada.', type: 'info');
+      final nav = ApiService.navigatorKey.currentState ?? Navigator.of(context);
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+    } on ApiException catch (err) {
+      if (mounted && !err.isUnauthorized) {
+        showAppToast(context, err.message, type: 'error');
+      }
+    } catch (_) {
+      if (mounted) {
+        showAppToast(context, 'No se pudo eliminar la cuenta.', type: 'error');
+      }
+    }
+  }
+
   Future<void> _changePhoto() async {
     if (_uploadingPhoto || _profile == null) return;
-    final XFile? file = await _picker.pickImage(source: ImageSource.gallery);
-    if (file == null || !mounted) return;
-
-    final ext = file.name.contains('.')
-        ? file.name.split('.').last.toLowerCase()
-        : '';
-    final mime = (file.mimeType ?? '').toLowerCase();
-    final validType =
-        _allowedExts.contains(ext) ||
-        (mime.isNotEmpty && _allowedMimes.contains(mime));
-    if (!validType) {
-      showAppToast(
-        context,
-        'Formato no permitido. Usa JPG, PNG o WEBP.',
-        type: 'error',
-      );
+    PickedProfilePhoto? picked;
+    try {
+      picked = await _photoPicker.pickFromGallery();
+    } on ProfilePhotoValidationException catch (err) {
+      if (mounted) showAppToast(context, err.message, type: 'error');
       return;
     }
-
-    final bytes = await file.readAsBytes();
-    if (!mounted) return;
-    if (bytes.length > _maxPhotoBytes) {
-      showAppToast(context, 'La imagen no puede superar 2 MB.', type: 'error');
-      return;
-    }
+    if (picked == null || !mounted) return;
 
     setState(() => _uploadingPhoto = true);
     try {
-      final fname = file.name.isNotEmpty ? file.name : 'foto.jpg';
       final nuevaUrl = await ApiService().subirFotoPerfil(
-        bytes: bytes,
-        filename: fname,
+        bytes: picked.bytes,
+        filename: picked.filename,
       );
       if (!mounted) return;
       setState(() => _profile = _profile!.copyWith(fotoUrl: nuevaUrl));
@@ -203,7 +204,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           bottom: false,
           child: Column(
             children: [
-              _header(),
+              ProfileHeaderBar(
+                onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
+              ),
               Expanded(
                 child: RefreshIndicator(
                   color: DashColors.blueLight,
@@ -238,39 +241,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
     if (_error != null || _profile == null) {
-      return DashCard(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              color: DashColors.red,
-              size: 38,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _error ?? 'No se pudo cargar el perfil.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: DashColors.textPrimary,
-                fontSize: 13.5,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: _cargarPerfil,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: DashColors.blueLight,
-                foregroundColor: DashColors.textPrimary,
-              ),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Reintentar'),
-            ),
-          ],
-        ),
+      return ProfileErrorCard(
+        message: _error ?? 'No se pudo cargar el perfil.',
+        onRetry: _cargarPerfil,
       );
     }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -291,50 +266,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _header() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: DashColors.border)),
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: () => _scaffoldKey.currentState?.openDrawer(),
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: DashColors.card,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: DashColors.border),
-              ),
-              child: const Icon(
-                Icons.menu_rounded,
-                size: 22,
-                color: DashColors.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          const Expanded(
-            child: Text(
-              'Perfil de Usuario',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: DashColors.textPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _content() {
     switch (_section) {
       case ProfileSection.personal:
@@ -352,7 +283,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onSave: _savePreferences,
         );
       case ProfileSection.security:
-        return SecurityForm(onChangePassword: _changePassword);
+        return SecurityForm(
+          onChangePassword: _changePassword,
+          onDeleteAccount: _deleteAccount,
+        );
     }
   }
 }

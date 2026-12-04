@@ -4,6 +4,7 @@ import '../../models/estadisticas_entrenador_data.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/dash_colors.dart';
+import '../../utils/exportador_reportes.dart';
 import '../../widgets/entrenador/equipos/equipos_common_widgets.dart';
 import '../../widgets/entrenador/estadisticas/estadisticas_alertas_ranking.dart';
 import '../../widgets/entrenador/estadisticas/estadisticas_evolucion_card.dart';
@@ -78,6 +79,28 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
     if (equipoId == _equipoId) return;
     setState(() => _equipoId = equipoId);
     _cargar();
+  }
+
+  Future<void> _exportar(String formato) async {
+    final datos = _datos;
+    if (datos == null) {
+      showAppToast(context, 'Aún no hay datos para exportar.', type: 'info');
+      return;
+    }
+    try {
+      await ExportadorReportes.exportarEstadisticas(
+        stats: datos,
+        formato: formato,
+      );
+    } catch (_) {
+      if (mounted) {
+        showAppToast(
+          context,
+          'No se pudo exportar en ${formato.toUpperCase()}.',
+          type: 'error',
+        );
+      }
+    }
   }
 
   @override
@@ -202,8 +225,8 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
                 labelStyle: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600, color: _dias == p.dias ? DashColors.accent2 : DashColors.textMuted),
                 side: BorderSide(color: _dias == p.dias ? DashColors.blueLight : DashColors.coachBorder),
               ),
-            EquipoSecButton(label: 'Exportar CSV', mini: true, onTap: () => showAppToast(context, 'Próximamente: Exportar CSV', type: 'info')),
-            EquipoPrimButton(label: 'Imprimir reporte', mini: true, onTap: () => showAppToast(context, 'Próximamente: Imprimir reporte', type: 'info')),
+            EquipoSecButton(label: 'Exportar CSV', mini: true, onTap: () => _exportar('csv')),
+            EquipoPrimButton(label: 'Imprimir reporte', mini: true, onTap: () => _exportar('pdf')),
           ],
         ),
       ],

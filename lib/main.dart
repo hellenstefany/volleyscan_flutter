@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:volleyscan_mobile/screens/home_screen.dart';
+import 'package:volleyscan_mobile/screens/session_gate_screen.dart';
 import 'services/api_service.dart';
 import 'theme/app_theme.dart';
 
@@ -28,7 +28,7 @@ class VolleyScanApp extends StatelessWidget {
           ),
         );
       },
-      home: const HomeScreen(),
+      home: const SessionGateScreen(),
     );
   }
 }

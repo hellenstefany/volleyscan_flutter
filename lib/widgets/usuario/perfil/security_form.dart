@@ -5,15 +5,21 @@ import '../../../theme/app_theme.dart';
 import '../../../theme/dash_colors.dart';
 import '../shared/dash_card.dart';
 import '../shared/form_action_buttons.dart';
+import 'delete_account_card.dart';
 import 'profile_field.dart';
 
 /// Tarjeta "Cuenta y seguridad" (`SeccionSeguridad.jsx` en Next):
 /// cambio de contraseña (`PUT /api/usuario/perfil/password/`) con medidor de fortaleza
 /// y errores debajo de cada campo.
 class SecurityForm extends StatefulWidget {
-  const SecurityForm({super.key, required this.onChangePassword});
+  const SecurityForm({
+    super.key,
+    required this.onChangePassword,
+    this.onDeleteAccount,
+  });
 
   final Future<String> Function(String current, String next) onChangePassword;
+  final Future<void> Function()? onDeleteAccount;
 
   @override
   State<SecurityForm> createState() => _SecurityFormState();
@@ -179,7 +185,7 @@ class _SecurityFormState extends State<SecurityForm> {
 
   @override
   Widget build(BuildContext context) {
-    return DashCard(
+    final passwordCard = DashCard(
       padding: const EdgeInsets.all(20),
       child: Form(
         key: _formKey,
@@ -259,6 +265,15 @@ class _SecurityFormState extends State<SecurityForm> {
           ],
         ),
       ),
+    );
+    if (widget.onDeleteAccount == null) return passwordCard;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        passwordCard,
+        const SizedBox(height: 16),
+        DeleteAccountCard(onDeleteAccount: widget.onDeleteAccount!),
+      ],
     );
   }
 }

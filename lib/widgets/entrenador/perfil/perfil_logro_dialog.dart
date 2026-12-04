@@ -39,7 +39,7 @@ class _LogroDialogState extends State<LogroDialog> {
     }
     Navigator.of(context).pop(
       Achievement(
-        id: DateTime.now().millisecondsSinceEpoch,
+        id: '',
         icon: _icon.text.trim().isEmpty ? '🏆' : _icon.text.trim(),
         title: t,
         description: d,

@@ -177,11 +177,13 @@ class ReportesVistaPrevia extends StatelessWidget {
             style: const TextStyle(fontSize: 12.5, color: DashColors.textMuted),
           ),
           const SizedBox(height: 14),
-          if (rep.analisisRestringido)
+          if (rep.analisisRestringido || rep.seccionesRestringidas.isNotEmpty)
             _avisoBanner(
               icon: Icons.lock_outline,
               warn: true,
-              text: 'No comparte su análisis de IA (Rendimiento, Errores y Recomendaciones restringidos). Se muestran Asistencia y Ejercicios.',
+              text: rep.seccionesRestringidas.isNotEmpty
+                  ? 'No comparte su análisis de IA (secciones restringidas: ${rep.seccionesRestringidas.join(', ')}). Se muestran Asistencia y Ejercicios.'
+                  : 'No comparte su análisis de IA (Rendimiento, Errores y Recomendaciones restringidos). Se muestran Asistencia y Ejercicios.',
             )
           else if (rep.excluidos > 0)
             _avisoBanner(

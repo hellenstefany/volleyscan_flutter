@@ -5,14 +5,19 @@ import '../../models/reporte_entrenador_data.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/dash_colors.dart';
+import '../../utils/exportador_reportes.dart';
 import '../../widgets/entrenador/equipos/equipos_common_widgets.dart';
 import '../../widgets/entrenador/gestion/gestion_athlete.dart';
+import '../../widgets/entrenador/reportes/reportes_comparar_tab.dart';
+import '../../widgets/entrenador/reportes/reportes_detalle_deportista_card.dart';
 import '../../widgets/entrenador/reportes/reportes_exportar_paso.dart';
 import '../../widgets/entrenador/reportes/reportes_filtros_paso.dart';
+import '../../widgets/entrenador/reportes/reportes_header_tabs.dart';
 import '../../widgets/entrenador/reportes/reportes_stepper_bar.dart';
 import '../../widgets/entrenador/reportes/reportes_vista_previa.dart';
 
-/// Pantalla "Reportes" del Panel de Entrenador (`/panel_entrenador/reportes`).
+/// Pantalla "Reportes" del Panel de Entrenador (`/panel_entrenador/reportes`)
+/// con pestañas **Reportes** (incl. detalle individual) y **Comparar**.
 class ReportesScreen extends StatefulWidget {
   const ReportesScreen({super.key});
 
@@ -21,12 +26,14 @@ class ReportesScreen extends StatefulWidget {
 }
 
 class _ReportesScreenState extends State<ReportesScreen> {
+  String _vista = 'reportes'; // 'reportes' | 'comparar'
   int _step = 1;
   String _tipo = 'individual';
   int? _atletaId, _equipoId;
   late DateTime _desde, _hasta;
   final Map<String, bool> _checks = {for (final k in kReportesSecciones) k: true};
   String _formato = 'pdf';
+  bool _exportando = false;
 
   List<EntrenadorDeportista> _deportistas = const [];
   List<Equipo> _equipos = const [];
@@ -52,13 +59,18 @@ class _ReportesScreenState extends State<ReportesScreen> {
     if (mounted) setState(() { _cargandoLista = true; _errorLista = ''; });
     try {
       final api = ApiService();
-      final res = await Future.wait([api.listarDeportistasEntrenador(), api.listarEquiposEntrenador()]);
+      final res = await Future.wait([
+        api.listarDeportistasEntrenador(),
+        api.listarEquiposEntrenador(),
+      ]);
       if (!mounted) return;
       final deps = res[0] as List<EntrenadorDeportista>;
       setState(() {
         _deportistas = deps;
         _equipos = res[1] as List<Equipo>;
-        if (deps.isNotEmpty && !deps.any((d) => d.id == _atletaId)) _atletaId = deps.first.id;
+        if (deps.isNotEmpty && !deps.any((d) => d.id == _atletaId)) {
+          _atletaId = deps.first.id;
+        }
         _cargandoLista = false;
       });
     } on ApiException catch (e) {
@@ -67,7 +79,10 @@ class _ReportesScreenState extends State<ReportesScreen> {
       showAppToast(context, e.message, type: 'error');
     } catch (_) {
       if (!mounted) return;
-      setState(() { _cargandoLista = false; _errorLista = 'No se pudieron cargar tus deportistas.'; });
+      setState(() {
+        _cargandoLista = false;
+        _errorLista = 'No se pudieron cargar tus deportistas.';
+      });
     }
   }
 
@@ -90,7 +105,23 @@ class _ReportesScreenState extends State<ReportesScreen> {
       showAppToast(context, e.message, type: 'error');
     } catch (_) {
       if (!mounted || token != _repToken) return;
-      setState(() { _reporte = null; _cargandoRep = false; _errorRep = 'No se pudo generar el reporte.'; });
+      setState(() {
+        _reporte = null;
+        _cargandoRep = false;
+        _errorRep = 'No se pudo generar el reporte.';
+      });
+    }
+  }
+
+  Future<void> _exportarActual() async {
+    if (_exportando || _reporte == null) return;
+    setState(() => _exportando = true);
+    try {
+      await ExportadorReportes.exportarReporte(reporte: _reporte!, checks: _checks, formato: _formato);
+    } catch (_) {
+      if (mounted) showAppToast(context, 'No se pudo exportar el reporte en ${_formato.toUpperCase()}.', type: 'error');
+    } finally {
+      if (mounted) setState(() => _exportando = false);
     }
   }
 
@@ -142,12 +173,6 @@ class _ReportesScreenState extends State<ReportesScreen> {
       initialDate: esDesde ? _desde : _hasta,
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
-      builder: (ctx, child) => Theme(
-        data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.dark(primary: DashColors.blueLight, surface: DashColors.cardDark, onSurface: DashColors.text1),
-        ),
-        child: child!,
-      ),
     );
     if (picked == null || !mounted) return;
     setState(() => esDesde ? _desde = _soloFecha(picked) : _hasta = _soloFecha(picked));
@@ -163,7 +188,9 @@ class _ReportesScreenState extends State<ReportesScreen> {
           return RefreshIndicator(
             color: DashColors.blue,
             backgroundColor: DashColors.cardDark,
-            onRefresh: () => (_step == 2 && _validarFiltros()) ? _cargarReporte() : _cargarInicial(),
+            onRefresh: () => (_vista == 'reportes' && _step == 2 && _validarFiltros())
+                ? _cargarReporte()
+                : _cargarInicial(),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(mobile ? 14 : 24, mobile ? 64 : 28, mobile ? 14 : 24, 90),
@@ -173,14 +200,15 @@ class _ReportesScreenState extends State<ReportesScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'REPORTES',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: DashColors.text1),
+                      ReportesHeaderTabs(
+                        vista: _vista,
+                        onSelectVista: (v) => setState(() => _vista = v),
                       ),
-                      const SizedBox(height: 18),
-                      ReportesStepperBar(step: _step, onSelectStep: _goStep),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
+                      if (_vista == 'reportes') ...[
+                        ReportesStepperBar(step: _step, onSelectStep: _goStep),
+                        const SizedBox(height: 18),
+                      ],
                       _buildBody(),
                     ],
                   ),
@@ -194,20 +222,11 @@ class _ReportesScreenState extends State<ReportesScreen> {
   }
 
   Widget _buildBody() {
-    if (_cargandoLista) {
-      return _panelMsg(const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: DashColors.blueLight)),
-        SizedBox(width: 12),
-        Text('Cargando deportistas...', style: TextStyle(color: DashColors.textMuted)),
-      ]));
-    }
+    if (_cargandoLista) return const ReportesPanelMensaje.cargando();
     if (_errorLista.isNotEmpty) return EquipoAlertBanner(text: _errorLista, isError: true, onRetry: _cargarInicial);
-    if (_deportistas.isEmpty) {
-      return _panelMsg(const Text(
-        'No tienes deportistas vinculados aún. Cuando aceptes solicitudes, podrás generar sus reportes aquí.',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 13.5, color: DashColors.textMuted, height: 1.45),
-      ));
+    if (_deportistas.isEmpty) return const ReportesPanelMensaje.sinDeportistas();
+    if (_vista == 'comparar') {
+      return ReportesCompararTab(deportistas: _deportistas, equipos: _equipos);
     }
     if (_step == 1) {
       return ReportesFiltrosPaso(
@@ -234,14 +253,25 @@ class _ReportesScreenState extends State<ReportesScreen> {
       );
     }
     if (_step == 2) {
-      return ReportesVistaPrevia(
-        reporte: _reporte,
-        checks: _checks,
-        cargando: _cargandoRep,
-        error: _errorRep,
-        onReintentar: _cargarReporte,
-        onVolver: () => _goStep(1),
-        onExportar: () => _goStep(3),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ReportesVistaPrevia(
+            reporte: _reporte,
+            checks: _checks,
+            cargando: _cargandoRep,
+            error: _errorRep,
+            onReintentar: _cargarReporte,
+            onVolver: () => _goStep(1),
+            onExportar: () => _goStep(3),
+          ),
+          if (_tipo == 'individual' && _atletaId != null && !_cargandoRep && _errorRep.isEmpty)
+            ReportesDetalleDeportistaCard(
+              atletaId: _atletaId!,
+              desde: _iso(_desde),
+              hasta: _iso(_hasta),
+            ),
+        ],
       );
     }
     return ReportesExportarPaso(
@@ -249,20 +279,10 @@ class _ReportesScreenState extends State<ReportesScreen> {
       desde: _iso(_desde),
       hasta: _iso(_hasta),
       formato: _formato,
-      puedeExportar: _reporte != null,
+      puedeExportar: _reporte != null && !_exportando,
       onSelectFormato: (f) => setState(() => _formato = f),
       onVolver: () => _goStep(2),
-      onExportar: () => showAppToast(context, 'Próximamente: exportación en ${_formato.toUpperCase()}', type: 'info'),
+      onExportar: _exportarActual,
     );
   }
-
-  Widget _panelMsg(Widget child) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
-        decoration: BoxDecoration(
-          gradient: AppGradients.coachCardBg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: DashColors.coachBorder),
-        ),
-        child: child,
-      );
 }

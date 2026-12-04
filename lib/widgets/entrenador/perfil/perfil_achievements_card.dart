@@ -8,7 +8,7 @@ import 'perfil_model.dart';
 class PerfilAchievementsCard extends StatelessWidget {
   final List<Achievement> achievements;
   final VoidCallback onAdd;
-  final ValueChanged<int> onDelete;
+  final ValueChanged<String> onDelete;
 
   const PerfilAchievementsCard({
     super.key,

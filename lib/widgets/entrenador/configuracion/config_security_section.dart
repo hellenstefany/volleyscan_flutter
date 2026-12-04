@@ -1,20 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/device_data.dart';
+import '../../../services/api_service.dart';
+import '../../../services/entrenador_panel_api.dart';
 import 'config_btn.dart';
 import 'config_card.dart';
 import 'config_data.dart';
 import 'config_devices_card.dart';
-import 'config_field_row.dart';
 import 'config_section_header.dart';
 import 'config_theme.dart';
-import 'config_toggle.dart';
 
 class ConfigSecuritySection extends StatefulWidget {
-  final Map<String, dynamic> values;
-  final ConfigSetter onSet;
   final ConfigToast onToast;
-  final VoidCallback onDirty;
   final List<ConnectedDevice> devices;
   final bool loadingDevices;
   final String devicesError;
@@ -26,10 +23,7 @@ class ConfigSecuritySection extends StatefulWidget {
 
   const ConfigSecuritySection({
     super.key,
-    required this.values,
-    required this.onSet,
     required this.onToast,
-    required this.onDirty,
     required this.devices,
     required this.loadingDevices,
     required this.devicesError,
@@ -48,6 +42,7 @@ class _ConfigSecuritySectionState extends State<ConfigSecuritySection> {
   final _actualCtrl = TextEditingController();
   final _nuevaCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
+  bool _savingPassword = false;
 
   @override
   void dispose() {
@@ -57,31 +52,61 @@ class _ConfigSecuritySectionState extends State<ConfigSecuritySection> {
     super.dispose();
   }
 
-  void _cambiarPassword() {
-    final actual = _actualCtrl.text.trim();
-    final nueva = _nuevaCtrl.text.trim();
-    final confirm = _confirmCtrl.text.trim();
+  Future<void> _cambiarPassword() async {
+    if (_savingPassword) return;
+    final actual = _actualCtrl.text;
+    final nueva = _nuevaCtrl.text;
+    final confirm = _confirmCtrl.text;
 
     if (actual.isEmpty || nueva.isEmpty || confirm.isEmpty) {
-      widget.onToast('⚠️', 'Completa todos los campos de contraseña.', ConfigTheme.danger);
+      widget.onToast(
+        '⚠️',
+        'Completa todos los campos de contraseña.',
+        ConfigTheme.danger,
+      );
       return;
     }
     if (nueva.length < 8) {
-      widget.onToast('⚠️', 'La nueva contraseña debe tener al menos 8 caracteres.', ConfigTheme.danger);
+      widget.onToast(
+        '⚠️',
+        'La nueva contraseña debe tener al menos 8 caracteres.',
+        ConfigTheme.danger,
+      );
       return;
     }
     if (nueva != confirm) {
-      widget.onToast('⚠️', 'Las contraseñas nuevas no coinciden.', ConfigTheme.danger);
+      widget.onToast(
+        '⚠️',
+        'Las contraseñas nuevas no coinciden.',
+        ConfigTheme.danger,
+      );
       return;
     }
 
-    // TODO(backend): conectar cuando exista endpoint de cambio de contraseña
-    // para entrenador (en Backend_VolleyScan PUT /api/usuario/perfil/password/
-    // exige EsAtleta y Next /panel_entrenador/configuracion también lo simula).
-    _actualCtrl.clear();
-    _nuevaCtrl.clear();
-    _confirmCtrl.clear();
-    widget.onToast('🔑', 'Contraseña actualizada correctamente', ConfigTheme.accent5);
+    setState(() => _savingPassword = true);
+    try {
+      final msg = await ApiService().cambiarPasswordEntrenador(
+        passwordActual: actual,
+        passwordNueva: nueva,
+      );
+      if (!mounted) return;
+      _actualCtrl.clear();
+      _nuevaCtrl.clear();
+      _confirmCtrl.clear();
+      widget.onToast('🔑', msg, ConfigTheme.accent5);
+    } on ApiException catch (e) {
+      if (!mounted || e.isUnauthorized) return;
+      widget.onToast('⚠️', e.message, ConfigTheme.danger);
+    } catch (_) {
+      if (!mounted) return;
+      widget.onToast(
+        '⚠️',
+        'No se pudo actualizar la contraseña.',
+        ConfigTheme.danger,
+      );
+    } finally {
+      if (mounted) setState(() => _savingPassword = false);
+    }
   }
 
   @override
@@ -97,7 +122,7 @@ class _ConfigSecuritySectionState extends State<ConfigSecuritySection> {
       children: [
         const ConfigSectionHeader(
           'Seguridad',
-          'Protege tu cuenta con contraseñas seguras y administra tus sesiones.',
+          'Actualiza tu contraseña y administra tus dispositivos conectados.',
         ),
         ConfigCard(
           title: 'Contraseña',
@@ -127,7 +152,7 @@ class _ConfigSecuritySectionState extends State<ConfigSecuritySection> {
                       child: TextField(
                         controller: f.$2,
                         obscureText: true,
-                        onChanged: (_) => widget.onDirty(),
+                        enabled: !_savingPassword,
                         cursorColor: ConfigTheme.accent,
                         style: const TextStyle(
                           color: ConfigTheme.text,
@@ -149,9 +174,11 @@ class _ConfigSecuritySectionState extends State<ConfigSecuritySection> {
             Align(
               alignment: Alignment.centerLeft,
               child: ConfigBtn(
-                label: 'Cambiar contraseña',
+                label: _savingPassword
+                    ? 'Actualizando…'
+                    : 'Cambiar contraseña',
                 style: ConfigBtnStyle.success,
-                onTap: _cambiarPassword,
+                onTap: _savingPassword ? () {} : _cambiarPassword,
               ),
             ),
           ],
@@ -165,31 +192,6 @@ class _ConfigSecuritySectionState extends State<ConfigSecuritySection> {
           onRetry: widget.onRetryDevices,
           onCloseDevice: widget.onCloseDevice,
           onCloseOthers: widget.onCloseOtherDevices,
-        ),
-        ConfigCard(
-          title: '📱 Autenticación de dos factores',
-          children: [
-            // TODO(backend): 2FA simulado igual que en Next.
-            ConfigFieldRow(
-              name: 'Activar 2FA',
-              desc: 'Protección adicional al iniciar sesión',
-              trailing: ConfigValueToggle(
-                values: widget.values,
-                id: '2fa',
-                onSet: widget.onSet,
-              ),
-            ),
-            ConfigFieldRow(
-              name: '2FA por SMS',
-              desc: 'Código vía mensaje de texto',
-              trailing: ConfigValueToggle(
-                values: widget.values,
-                id: '2faSms',
-                onSet: widget.onSet,
-              ),
-              last: true,
-            ),
-          ],
         ),
       ],
     );

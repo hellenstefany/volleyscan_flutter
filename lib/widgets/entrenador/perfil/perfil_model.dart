@@ -10,7 +10,7 @@ String _toStr(dynamic value, [String fallback = '']) {
   return value.toString().trim();
 }
 
-/// Modelo del perfil del entrenador (`GET` / `PATCH /api/panel/perfil`, `PerfilSerializer`).
+/// Modelo del perfil del entrenador (`GET` / `PATCH /api/panel/perfil`).
 class EntrenadorPerfilData {
   final int id;
   final String nombre;
@@ -23,6 +23,7 @@ class EntrenadorPerfilData {
   final String telefono;
   final String club;
   final String experiencia;
+  final List<Achievement> logros;
 
   const EntrenadorPerfilData({
     required this.id,
@@ -36,12 +37,21 @@ class EntrenadorPerfilData {
     this.telefono = '',
     this.club = '',
     this.experiencia = '',
+    this.logros = const <Achievement>[],
   });
 
   factory EntrenadorPerfilData.fromJson(Map<String, dynamic> json) {
     final rawNivel = _toStr(json['nivel'] ?? json['level']);
     final rawPos = _toStr(json['posicion']);
     final rawFoto = _toStr(json['foto_url']);
+    final rawLogros = json['logros'];
+    final logros = rawLogros is List
+        ? rawLogros
+            .whereType<Map>()
+            .map((e) => Achievement.fromJson(Map<String, dynamic>.from(e)))
+            .toList()
+        : const <Achievement>[];
+
     return EntrenadorPerfilData(
       id: _toInt(json['id']),
       nombre: _toStr(json['nombre']),
@@ -54,6 +64,7 @@ class EntrenadorPerfilData {
       telefono: _toStr(json['telefono'] ?? json['phone']),
       club: _toStr(json['club']),
       experiencia: _toStr(json['experiencia'] ?? json['experience']),
+      logros: logros,
     );
   }
 
@@ -69,6 +80,7 @@ class EntrenadorPerfilData {
     String? telefono,
     String? club,
     String? experiencia,
+    List<Achievement>? logros,
   }) {
     return EntrenadorPerfilData(
       id: id ?? this.id,
@@ -82,6 +94,7 @@ class EntrenadorPerfilData {
       telefono: telefono ?? this.telefono,
       club: club ?? this.club,
       experiencia: experiencia ?? this.experiencia,
+      logros: logros ?? this.logros,
     );
   }
 
@@ -97,9 +110,9 @@ class EntrenadorPerfilData {
   String get nivelEtiqueta => formatCoachNivel(nivel);
 }
 
-/// Modelo para un logro en la sección "Logros recientes" (`achievements` en `page.jsx`).
+/// Modelo de logro del entrenador (`GET`/`POST`/`DELETE /api/panel/perfil/logros`).
 class Achievement {
-  final int id;
+  final String id;
   final String icon;
   final String title;
   final String description;
@@ -112,17 +125,18 @@ class Achievement {
   });
 
   factory Achievement.fromJson(Map<String, dynamic> json) {
+    final rawId = _toStr(json['id']);
     return Achievement(
-      id: _toInt(json['id'], DateTime.now().millisecondsSinceEpoch),
-      icon: _toStr(json['icon'], '🏆'),
-      title: _toStr(json['title']),
-      description: _toStr(json['description']),
+      id: rawId.isNotEmpty
+          ? rawId
+          : DateTime.now().millisecondsSinceEpoch.toString(),
+      icon: _toStr(json['icono'] ?? json['icon'], '🏆'),
+      title: _toStr(json['titulo'] ?? json['title']),
+      description: _toStr(json['descripcion'] ?? json['description']),
     );
   }
 }
 
-/// Choices reales de `Usuario.nivel` en `Backend_VolleyScan/panel_entrenador/models.py:24`
-/// (`NIVELES_USUARIO = ("principiante", "intermedio", "avanzado", "profesional")`).
 const List<(String value, String label)> kCoachNivelesOptions = [
   ('principiante', 'Principiante'),
   ('intermedio', 'Intermedio'),
@@ -139,8 +153,6 @@ String formatCoachNivel(String? raw) {
   return clean;
 }
 
-/// Normaliza el valor actual de `nivel` para el `DropdownButtonFormField`
-/// (si viene nulo o fuera de `NIVELES_USUARIO`, usa `'intermedio'`).
 String normalizeCoachNivelValue(String? raw) {
   final clean = (raw ?? '').trim().toLowerCase();
   for (final opt in kCoachNivelesOptions) {

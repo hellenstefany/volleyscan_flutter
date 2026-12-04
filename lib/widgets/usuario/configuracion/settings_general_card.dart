@@ -245,14 +245,6 @@ class SettingsGeneralCard extends StatelessWidget {
             ),
           ),
           SettingsRow(
-            label: 'Idioma',
-            control: SettingsDropdown(
-              value: data.idioma,
-              options: PreferencesData.idiomaLabels,
-              onChanged: (v) => onChanged(data.copyWith(idioma: v)),
-            ),
-          ),
-          SettingsRow(
             label: 'Calidad de video para análisis',
             control: SettingsDropdown(
               value: data.calidadVideo,

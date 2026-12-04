@@ -8,11 +8,12 @@ import '../widgets/usuario/shared/dashboard_bottom_nav.dart';
 import '../widgets/usuario/dashboard/dashboard_header.dart';
 import '../widgets/usuario/dashboard/dashboard_top_summary.dart';
 import '../widgets/usuario/drawer/menu_button.dart';
+import '../widgets/entrenador/coach_exit_dialog.dart';
 import '../widgets/usuario/progreso/mi_progreso_section.dart';
-import 'ai_history_screen.dart';
 import 'analysis_screen.dart';
 import 'coach_screen.dart';
 import 'history_screen.dart';
+import 'home_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
 import 'routines_screen.dart';
@@ -209,9 +210,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  Future<void> _handleBack(bool didPop) async {
+    if (didPop) return;
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+      _scaffoldKey.currentState?.closeDrawer();
+      return;
+    }
+    final action = await showPanelExitConfirmDialog(context);
+    if (!mounted || action == PanelExitAction.cancel) return;
+    if (action == PanelExitAction.logout) {
+      await ApiService().cerrarSesionCompleta();
+    }
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const HomeScreen()),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) => _handleBack(didPop),
+      child: Scaffold(
       key: _scaffoldKey,
       backgroundColor: DashColors.bg,
       drawer: UserDrawer(
@@ -257,7 +279,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               onRetry: _cargarResumenDashboard,
                               onOpenAnalysis: () => _go(const AnalysisScreen()),
                               onOpenAiHistory: () =>
-                                  _go(const AiHistoryScreen()),
+                                  _go(const HistoryScreen()),
                               onOpenRoutines: () => _go(const RoutinesScreen()),
                             ),
                             const SizedBox(height: AppSpacing.dashSectionGap),
@@ -282,6 +304,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

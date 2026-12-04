@@ -5,6 +5,7 @@ import '../../../theme/app_theme.dart';
 import '../../../theme/dash_colors.dart';
 import 'historial_detalle_sections.dart';
 import 'historial_sesion_card.dart';
+import 'replay_3d_viewer_modal.dart';
 
 Future<void> showHistorialDetalleSheet(
   BuildContext context, {
@@ -193,11 +194,12 @@ class _HistorialDetalleSheetBodyState
                         ),
                       ),
                       OutlinedButton.icon(
-                        onPressed: () => showAppToast(
-                          context,
-                          'Próximamente',
-                          type: 'info',
-                        ),
+                        onPressed: det == null
+                            ? null
+                            : () => showReplay3dViewerModal(
+                                  context,
+                                  detalle: det,
+                                ),
                         icon: const Icon(Icons.view_in_ar_rounded, size: 16),
                         label: const Text('Replay 3D'),
                         style: OutlinedButton.styleFrom(

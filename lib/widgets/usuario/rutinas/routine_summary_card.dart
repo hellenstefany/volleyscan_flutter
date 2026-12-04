@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../models/routine_data.dart';
+import '../../../screens/analysis_screen.dart';
 import '../../../theme/dash_colors.dart';
 
 /// Tarjeta lateral/inferior "Resumen" con métricas, barras de dificultad y CTA.
@@ -21,6 +22,16 @@ class RoutineSummaryCard extends StatelessWidget {
     DashColors.green,
     DashColors.orange,
   ];
+
+  String _inferirGesto() {
+    final txt = '${routine.nombre} ${routine.objetivo}'.toLowerCase();
+    if (txt.contains('remate')) return 'remate';
+    if (txt.contains('saque')) return 'saque';
+    if (txt.contains('recep')) return 'recepcion';
+    if (txt.contains('bloq')) return 'bloqueo';
+    if (txt.contains('pase') || txt.contains('voleo')) return 'pase';
+    return 'auto';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -157,6 +168,39 @@ class RoutineSummaryCard extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AnalysisScreen(
+                      rutinaId: routine.id,
+                      modoGuiado: true,
+                      gestoObjetivo: _inferirGesto(),
+                    ),
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: DashColors.cyan,
+                  side: BorderSide(color: DashColors.cyan.withValues(alpha: 0.55)),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+                icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                label: const Text(
+                  'Iniciar modo guiado IA',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

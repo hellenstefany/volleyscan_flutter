@@ -29,7 +29,6 @@ class _PreferencesFormState extends State<PreferencesForm> {
   late bool _notifSesion;
   late bool _notifAnalisis;
   late bool _notifContenido;
-  late String _idioma;
   late String _unidadMedida;
   bool _saving = false;
 
@@ -49,7 +48,6 @@ class _PreferencesFormState extends State<PreferencesForm> {
     _notifSesion = d.notifSesion;
     _notifAnalisis = d.notifAnalisis;
     _notifContenido = d.notifContenido;
-    _idioma = d.idioma;
     _unidadMedida = d.unidadMedida;
   }
 
@@ -65,7 +63,6 @@ class _PreferencesFormState extends State<PreferencesForm> {
       notifSesion: _notifSesion,
       notifAnalisis: _notifAnalisis,
       notifContenido: _notifContenido,
-      idioma: _idioma,
       unidadMedida: _unidadMedida,
     );
 
@@ -158,21 +155,6 @@ class _PreferencesFormState extends State<PreferencesForm> {
     );
   }
 
-  Widget _pair(Widget a, Widget b) {
-    return LayoutBuilder(
-      builder: (_, c) => c.maxWidth >= 330
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: a),
-                const SizedBox(width: 12),
-                Expanded(child: b),
-              ],
-            )
-          : Column(children: [a, const SizedBox(height: 14), b]),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return DashCard(
@@ -213,23 +195,14 @@ class _PreferencesFormState extends State<PreferencesForm> {
             onChanged: (v) => setState(() => _notifContenido = v),
           ),
           const SizedBox(height: 22),
-          _sectionTitle('Apariencia'),
+          _sectionTitle('Unidades'),
           const SizedBox(height: 12),
-          _pair(
-            ProfileDropdown(
-              label: 'Idioma',
-              value: _idioma,
-              items: PreferencesData.idiomaLabels.keys.toList(),
-              itemLabels: PreferencesData.idiomaLabels,
-              onChanged: (v) => setState(() => _idioma = v),
-            ),
-            ProfileDropdown(
-              label: 'Unidades',
-              value: _unidadMedida,
-              items: PreferencesData.unidadLabels.keys.toList(),
-              itemLabels: PreferencesData.unidadLabels,
-              onChanged: (v) => setState(() => _unidadMedida = v),
-            ),
+          ProfileDropdown(
+            label: 'Unidad de medida',
+            value: _unidadMedida,
+            items: PreferencesData.unidadLabels.keys.toList(),
+            itemLabels: PreferencesData.unidadLabels,
+            onChanged: (v) => setState(() => _unidadMedida = v),
           ),
           const SizedBox(height: 24),
           FormActionButtons(

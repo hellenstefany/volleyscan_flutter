@@ -45,6 +45,11 @@ dependencies:
   google_mlkit_pose_detection: ^0.13.0
   permission_handler: ^11.3.1
   uuid: ^4.5.1
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  path_provider: ^2.1.5
+  share_plus: ^13.3.1
+  google_sign_in: ^6.2.2
 
 dev_dependencies:
   flutter_test:

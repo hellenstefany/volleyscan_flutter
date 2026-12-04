@@ -1,6 +1,8 @@
 /// Modelos para `/api/ia/analisis/sesiones` y `/api/ia/analisis/sesiones/<id>`.
 library;
 
+import 'replay_3d_data.dart';
+
 int _asInt(dynamic v, [int fallback = 0]) {
   if (v is int) return v;
   if (v is num) return v.round();
@@ -204,6 +206,7 @@ class HistorialSesionDetalle {
   final List<HistorialPuntoClave> puntos;
   final List<String> fortalezas;
   final Map<String, int> replayFasesScores;
+  final Replay3dData? replay;
 
   const HistorialSesionDetalle({
     required this.resumen,
@@ -212,6 +215,7 @@ class HistorialSesionDetalle {
     this.puntos = const [],
     this.fortalezas = const [],
     this.replayFasesScores = const {},
+    this.replay,
   });
 
   factory HistorialSesionDetalle.fromJson(Map<String, dynamic> json) {
@@ -226,17 +230,12 @@ class HistorialSesionDetalle {
           .toList();
     }
 
-    final replayScores = <String, int>{};
+    Replay3dData? replayData;
     final replay = json['replay'];
-    if (replay is Map && replay['fases4'] is Map) {
-      final f4 = replay['fases4'] as Map;
-      for (final k in ['fase_1', 'fase_2', 'fase_3', 'fase_4']) {
-        final f = f4[k];
-        if (f is Map && f['score'] != null) {
-          replayScores[k] = _asInt(f['score']);
-        }
-      }
+    if (replay is Map) {
+      replayData = Replay3dData.fromJson(Map<String, dynamic>.from(replay));
     }
+    final replayScores = replayData?.fases4 ?? const <String, int>{};
 
     final fortRaw = json['fortalezas'];
     final fortalezas = fortRaw is List
@@ -253,6 +252,7 @@ class HistorialSesionDetalle {
       puntos: parseList(json['puntos'], HistorialPuntoClave.fromJson),
       fortalezas: fortalezas,
       replayFasesScores: replayScores,
+      replay: replayData,
     );
   }
 }

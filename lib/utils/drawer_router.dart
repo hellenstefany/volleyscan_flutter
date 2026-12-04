@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../screens/ai_history_screen.dart';
 import '../screens/analysis_screen.dart';
 import '../screens/coach_screen.dart';
 import '../screens/content_screen.dart';
@@ -26,8 +25,9 @@ void goToMenuItem(
       (id == 'panel' && current == 'dashboard') ||
       (id == 'analisis' && current == 'analisis_ia') ||
       (id == 'analisis_ia' && current == 'analisis') ||
-      (id == 'histtrial' && current == 'historial_ia') ||
-      (id == 'historial_ia' && current == 'histtrial');
+      (id == 'histtrial' && (current == 'historial_ia' || current == 'historial')) ||
+      (id == 'historial_ia' && (current == 'histtrial' || current == 'historial')) ||
+      (id == 'historial' && (current == 'histtrial' || current == 'historial_ia'));
 
   if (isCurrent) return;
 
@@ -80,7 +80,7 @@ void goToMenuItem(
       break;
     case 'histtrial':
     case 'historial_ia':
-      replace(const AiHistoryScreen());
+      replace(const HistoryScreen());
       break;
     case 'notificaciones':
       replace(const NotificationsScreen());

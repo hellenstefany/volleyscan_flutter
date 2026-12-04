@@ -2,24 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../../models/device_data.dart';
 import '../../services/api_service.dart';
+import '../../services/entrenador_panel_api.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/dash_colors.dart';
+import '../../widgets/entrenador/configuracion/config_body_layout.dart';
 import '../../widgets/entrenador/configuracion/config_confirm_dialog.dart';
-import '../../widgets/entrenador/configuracion/config_danger_section.dart';
 import '../../widgets/entrenador/configuracion/config_data.dart';
 import '../../widgets/entrenador/configuracion/config_devices_card.dart';
 import '../../widgets/entrenador/configuracion/config_general_section.dart';
-import '../../widgets/entrenador/configuracion/config_nav.dart';
 import '../../widgets/entrenador/configuracion/config_notifications_section.dart';
 import '../../widgets/entrenador/configuracion/config_security_section.dart';
-import '../../widgets/entrenador/configuracion/config_team_section.dart';
 import '../../widgets/entrenador/configuracion/config_theme.dart';
-import '../../widgets/entrenador/configuracion/config_theme_section.dart';
 import '../../widgets/entrenador/configuracion/config_topbar.dart';
 import '../login_screen.dart';
 
 class ConfiguracionScreen extends StatefulWidget {
-  /// Se llama al pulsar "Cerrar sesión". Úsalo para ir a tu LoginScreen.
   final VoidCallback? onLogout;
 
   const ConfiguracionScreen({super.key, this.onLogout});
@@ -31,15 +27,12 @@ class ConfiguracionScreen extends StatefulWidget {
 class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
   String _section = 'General';
   bool _dirty = false;
+  bool _savingConfig = false;
   bool _loggingOut = false;
 
-  // TODO(backend): preferencias locales en memoria igual que Next
-  // (`/panel_entrenador/configuracion/page.jsx`); `/api/usuario/configuracion/`
-  // es exclusivo para atletas (`EsAtleta`).
   Map<String, dynamic> _v = configDefaults();
   Map<String, dynamic> _saved = configDefaults();
 
-  // Dispositivos conectados reales (`/api/usuario/dispositivos/`)
   List<ConnectedDevice> _devices = const <ConnectedDevice>[];
   bool _loadingDevices = true;
   String _devicesError = '';
@@ -49,7 +42,30 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
   @override
   void initState() {
     super.initState();
-    _cargarDispositivos();
+    _cargarTodo();
+  }
+
+  Future<void> _cargarTodo() async {
+    await Future.wait([_cargarConfiguracion(), _cargarDispositivos()]);
+  }
+
+  Future<void> _cargarConfiguracion() async {
+    try {
+      final raw = await ApiService().obtenerConfiguracionEntrenador();
+      if (!mounted) return;
+      final normalized = configFromApi(raw);
+      setState(() {
+        _v = Map.of(normalized);
+        _saved = Map.of(normalized);
+        _dirty = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted || e.isUnauthorized) return;
+      _toast('⚠️', e.message, ConfigTheme.danger);
+    } catch (_) {
+      if (!mounted) return;
+      _toast('⚠️', 'No se pudo cargar la configuración.', ConfigTheme.danger);
+    }
   }
 
   Future<void> _cargarDispositivos() async {
@@ -117,7 +133,11 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      showConfigApiError(context, e, 'No se pudieron cerrar las otras sesiones.');
+      showConfigApiError(
+        context,
+        e,
+        'No se pudieron cerrar las otras sesiones.',
+      );
     } finally {
       if (mounted) setState(() => _closingOtherDevices = false);
     }
@@ -126,7 +146,7 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
   void _set(String key, dynamic value) {
     setState(() {
       _v[key] = value;
-      _dirty = true;
+      _dirty = configDiff(_v, _saved).isNotEmpty;
     });
   }
 
@@ -139,12 +159,33 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
     showAppToast(context, icon.isNotEmpty ? '$icon $msg' : msg, type: type);
   }
 
-  void _saveAll() {
-    setState(() {
-      _saved = Map.of(_v);
-      _dirty = false;
-    });
-    _toast('✅', 'Configuración guardada correctamente', ConfigTheme.accent5);
+  Future<void> _saveAll() async {
+    if (_savingConfig) return;
+    final diff = configDiff(_v, _saved);
+    if (diff.isEmpty) {
+      setState(() => _dirty = false);
+      return;
+    }
+    setState(() => _savingConfig = true);
+    try {
+      final updated = await ApiService().actualizarConfiguracionEntrenador(diff);
+      if (!mounted) return;
+      final normalized = configFromApi({..._v, ...updated});
+      setState(() {
+        _v = Map.of(normalized);
+        _saved = Map.of(normalized);
+        _dirty = false;
+      });
+      _toast('✅', 'Configuración guardada correctamente', ConfigTheme.accent5);
+    } on ApiException catch (e) {
+      if (!mounted || e.isUnauthorized) return;
+      _toast('⚠️', e.message, ConfigTheme.danger);
+    } catch (_) {
+      if (!mounted) return;
+      _toast('⚠️', 'No se pudo guardar la configuración.', ConfigTheme.danger);
+    } finally {
+      if (mounted) setState(() => _savingConfig = false);
+    }
   }
 
   void _discard() {
@@ -182,12 +223,7 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
     switch (_section) {
       case 'seguridad':
         return ConfigSecuritySection(
-          values: _v,
-          onSet: _set,
           onToast: _toast,
-          onDirty: () {
-            if (!_dirty) setState(() => _dirty = true);
-          },
           devices: _devices,
           loadingDevices: _loadingDevices,
           devicesError: _devicesError,
@@ -197,20 +233,8 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
           onCloseDevice: _cerrarDispositivo,
           onCloseOtherDevices: _cerrarOtrosDispositivos,
         );
-      case 'tema':
-        return ConfigThemeSection(values: _v, onSet: _set, onToast: _toast);
       case 'notificaciones':
         return ConfigNotificationsSection(values: _v, onSet: _set);
-      case 'equipo':
-        return ConfigTeamSection(onToast: _toast);
-      case 'peligro':
-        return ConfigDangerSection(
-          onToast: _toast,
-          onReset: () => setState(() {
-            _v = configDefaults();
-            _dirty = true;
-          }),
-        );
       default:
         return ConfigGeneralSection(
           width: w,
@@ -227,7 +251,6 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
     return LayoutBuilder(
       builder: (context, outer) {
         final narrow = outer.maxWidth < 900;
-
         return Material(
           color: ConfigTheme.bg,
           child: Column(
@@ -239,62 +262,12 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
                 onSave: _saveAll,
               ),
               Expanded(
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    final wideLayout = c.maxWidth >= 760;
-                    final pad = narrow ? 16.0 : 28.0;
-
-                    if (wideLayout) {
-                      return Padding(
-                        padding: EdgeInsets.all(pad),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 180,
-                              child: ConfigNav(
-                                section: _section,
-                                onSelect: (s) => setState(() => _section = s),
-                              ),
-                            ),
-                            const SizedBox(width: 20),
-                            Expanded(
-                              child: RefreshIndicator(
-                                color: DashColors.coachPurple,
-                                onRefresh: _cargarDispositivos,
-                                child: SingleChildScrollView(
-                                  physics:
-                                      const AlwaysScrollableScrollPhysics(),
-                                  child: _buildSection(c.maxWidth),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    return RefreshIndicator(
-                      color: DashColors.coachPurple,
-                      onRefresh: _cargarDispositivos,
-                      child: SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(pad, pad, pad, 110),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            ConfigNav(
-                              horizontal: true,
-                              section: _section,
-                              onSelect: (s) => setState(() => _section = s),
-                            ),
-                            const SizedBox(height: 16),
-                            _buildSection(c.maxWidth),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                child: ConfigBodyLayout(
+                  narrow: narrow,
+                  section: _section,
+                  onSelectSection: (s) => setState(() => _section = s),
+                  onRefresh: _cargarTodo,
+                  sectionBuilder: _buildSection,
                 ),
               ),
             ],

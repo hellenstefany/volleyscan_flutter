@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../screens/register_screen.dart';
 import '../theme/app_theme.dart';
 import 'common/tag.dart';
 
@@ -125,7 +126,10 @@ class _PrimaryButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: () {},
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const RegisterScreen()),
+          ),
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import '../screens/login_screen.dart';
+import '../screens/register_screen.dart';
 
-// ← Pon aquí la ruta EXACTA de tu logo (mayúsculas y extensión incluidas)
 const _logoPath = 'assets/images/Logo.VS.jpg';
-
 const _bg = Color(0xFF0A0E1F);
 const _cyan = Color(0xFF22D3EE);
 const _indigo = Color(0xFF6366F1);
-const _links = ['Inicio', 'Tecnología', 'Métricas', 'Planes'];
 
 class TopBar extends StatelessWidget implements PreferredSizeWidget {
   final double topPadding;
@@ -29,7 +27,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
         padding: EdgeInsets.fromLTRB(16, topInset, 16, 0),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: Colors.white.withOpacity(0.07)),
+            bottom: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
           ),
         ),
         child: const Row(children: [_Brand(), Spacer(), _LoginButton()]),
@@ -53,7 +51,7 @@ class _Brand extends StatelessWidget {
             width: 38,
             height: 38,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
+            errorBuilder: (_, _, _) => Container(
               width: 38,
               height: 38,
               color: _indigo,
@@ -86,27 +84,6 @@ class _Brand extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _VerPlanesButton extends StatelessWidget {
-  const _VerPlanesButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: () {},
-      style: OutlinedButton.styleFrom(
-        foregroundColor: Colors.white,
-        side: BorderSide(color: Colors.white.withOpacity(0.18)),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      child: const Text(
-        'Ver Planes',
-        style: TextStyle(fontFamily: 'Poppins', fontSize: 13),
-      ),
     );
   }
 }
@@ -165,34 +142,25 @@ class TopBarDrawer extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: IconButton(
                   icon: const Icon(Icons.close_rounded, color: Colors.white70),
-                  onPressed: () {
-                    final scaffold = Scaffold.maybeOf(context);
-                    if (scaffold != null && scaffold.isDrawerOpen) {
-                      scaffold.closeDrawer();
-                    } else {
-                      Navigator.of(context).maybePop();
-                    }
-                  },
+                  onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ),
-              for (final l in _links)
-                ListTile(
-                  title: Text(
-                    l,
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white,
-                    ),
-                  ),
-                  onTap: () {
-                    Scaffold.maybeOf(context)?.closeDrawer();
-                    // TODO: navegar o hacer scroll a "$l"
-                  },
-                ),
               const Spacer(),
-              const _VerPlanesButton(),
+              OutlinedButton(
+                onPressed: () {
+                  Navigator.of(context).maybePop();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: const Text('Crear cuenta'),
+              ),
               const SizedBox(height: 12),
               const _LoginButton(),
             ],

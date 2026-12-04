@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import 'package:volleyscan_mobile/services/api_service.dart';
+import 'package:volleyscan_mobile/services/entrenador_panel_api.dart';
 import 'package:volleyscan_mobile/theme/app_theme.dart';
 import 'package:volleyscan_mobile/theme/dash_colors.dart';
 import 'package:volleyscan_mobile/widgets/entrenador/perfil/perfil_achievements_card.dart';
 import 'package:volleyscan_mobile/widgets/entrenador/perfil/perfil_header.dart';
+import 'package:volleyscan_mobile/widgets/entrenador/perfil/perfil_helpers.dart';
 import 'package:volleyscan_mobile/widgets/entrenador/perfil/perfil_info_card.dart';
 import 'package:volleyscan_mobile/widgets/entrenador/perfil/perfil_logro_dialog.dart';
 import 'package:volleyscan_mobile/widgets/entrenador/perfil/perfil_model.dart';
@@ -66,41 +68,30 @@ class _PerfilScreenState extends State<PerfilScreen> {
         _syncFormFromProfile(cached);
       });
     }
-
     if (mounted) {
       setState(() {
         _loading = true;
         _error = null;
       });
     }
-
     try {
       final remoto = await ApiService().obtenerPerfilEntrenador();
       if (!mounted) return;
-      final merged = remoto.copyWith(
-        telefono: remoto.telefono.isNotEmpty
-            ? remoto.telefono
-            : (_profile?.telefono ?? ''),
-        club: remoto.club.isNotEmpty ? remoto.club : (_profile?.club ?? ''),
-        experiencia: remoto.experiencia.isNotEmpty
-            ? remoto.experiencia
-            : (_profile?.experiencia ?? ''),
-      );
       setState(() {
-        _profile = merged;
-        _syncFormFromProfile(merged);
+        _profile = remoto;
+        _achievements = remoto.logros;
+        _syncFormFromProfile(remoto);
         _loading = false;
       });
     } on ApiException catch (e) {
-      if (!mounted) return;
-      if (e.isUnauthorized) return;
-      const fallback = 'No se pudo cargar la información del perfil';
-      final msg = e.message.isNotEmpty ? e.message : fallback;
+      if (!mounted || e.isUnauthorized) return;
       setState(() {
-        _error = msg;
+        _error = e.message.isNotEmpty
+            ? e.message
+            : 'No se pudo cargar la información del perfil';
         _loading = false;
       });
-      showAppToast(context, fallback, type: 'error');
+      showAppToast(context, _error!, type: 'error');
     } catch (_) {
       if (!mounted) return;
       const msg = 'No se pudo cargar la información del perfil';
@@ -128,11 +119,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
       showAppToast(context, 'El nombre no puede estar vacío', type: 'error');
       return;
     }
-
     setState(() => _saving = true);
     try {
-      // Mismo cuerpo que `page.jsx`:
-      // `{ nombre, apellido, telefono, club, experiencia, nivel }`
       final actualizado = await ApiService().actualizarPerfilEntrenador({
         'nombre': nombre,
         'apellido': apellido,
@@ -142,29 +130,12 @@ class _PerfilScreenState extends State<PerfilScreen> {
         'nivel': _level,
       });
       if (!mounted) return;
-      final merged = actualizado.copyWith(
-        nombre: actualizado.nombre.isNotEmpty ? actualizado.nombre : nombre,
-        apellido:
-            actualizado.apellido.isNotEmpty ? actualizado.apellido : apellido,
-        email: actualizado.email.isNotEmpty
-            ? actualizado.email
-            : (_profile?.email ?? ''),
-        telefono: actualizado.telefono.isNotEmpty
-            ? actualizado.telefono
-            : _phoneCtrl.text.trim(),
-        club: actualizado.club.isNotEmpty
-            ? actualizado.club
-            : _clubCtrl.text.trim(),
-        experiencia: actualizado.experiencia.isNotEmpty
-            ? actualizado.experiencia
-            : _experienceCtrl.text.trim(),
-        nivel: (actualizado.nivel != null && actualizado.nivel!.isNotEmpty)
-            ? actualizado.nivel
-            : _level,
-      );
       setState(() {
-        _profile = merged;
-        _syncFormFromProfile(merged);
+        _profile = actualizado;
+        _achievements = actualizado.logros.isNotEmpty
+            ? actualizado.logros
+            : _achievements;
+        _syncFormFromProfile(actualizado);
         _isEditing = false;
         _saving = false;
       });
@@ -172,12 +143,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      if (e.isUnauthorized) return;
-      showAppToast(
-        context,
-        e.message.isNotEmpty ? e.message : 'Error al actualizar el perfil',
-        type: 'error',
-      );
+      if (!e.isUnauthorized) showAppToast(context, e.message, type: 'error');
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -186,72 +152,58 @@ class _PerfilScreenState extends State<PerfilScreen> {
   }
 
   void _cancelEdit() {
-    if (_profile != null) {
-      _syncFormFromProfile(_profile!);
-    }
+    if (_profile != null) _syncFormFromProfile(_profile!);
     setState(() => _isEditing = false);
     showAppToast(context, 'Edición cancelada', type: 'info');
   }
 
   Future<void> _addAchievement() async {
-    final result = await showDialog<Achievement>(
+    final draft = await showDialog<Achievement>(
       context: context,
       barrierColor: DashColors.modalOverlay,
       builder: (_) => const LogroDialog(),
     );
-    if (result == null || !mounted) return;
-    setState(() => _achievements = [result, ..._achievements]);
-    showAppToast(context, '"${result.title}" añadido', type: 'success');
+    if (draft == null || !mounted) return;
+    try {
+      final created = await ApiService().crearLogroEntrenador(
+        titulo: draft.title,
+        descripcion: draft.description,
+        icono: draft.icon,
+      );
+      if (!mounted) return;
+      setState(() => _achievements = [created, ..._achievements]);
+      showAppToast(context, '"${created.title}" añadido', type: 'success');
+    } on ApiException catch (e) {
+      if (!mounted || e.isUnauthorized) return;
+      showAppToast(context, e.message, type: 'error');
+    } catch (_) {
+      if (!mounted) return;
+      showAppToast(context, 'No se pudo guardar el logro', type: 'error');
+    }
   }
 
-  Future<void> _deleteAchievement(int id) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      barrierColor: DashColors.modalOverlay,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: DashColors.card2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
-          side: const BorderSide(color: DashColors.border2),
-        ),
-        title: const Text(
-          'Eliminar logro',
-          style: TextStyle(color: DashColors.text1, fontSize: 18),
-        ),
-        content: const Text(
-          '¿Eliminar este logro?',
-          style: TextStyle(color: DashColors.textMuted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(
-              'Cancelar',
-              style: TextStyle(color: DashColors.textMuted),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(
-              'Eliminar',
-              style: TextStyle(color: DashColors.red),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && mounted) {
+  Future<void> _deleteAchievement(String id) async {
+    final ok = await showDeleteLogroConfirmDialog(context);
+    if (!ok || !mounted) return;
+    try {
+      await ApiService().eliminarLogroEntrenador(id);
+      if (!mounted) return;
       setState(
         () => _achievements = _achievements.where((a) => a.id != id).toList(),
       );
       showAppToast(context, 'Logro eliminado', type: 'success');
+    } on ApiException catch (e) {
+      if (!mounted || e.isUnauthorized) return;
+      showAppToast(context, e.message, type: 'error');
+    } catch (_) {
+      if (!mounted) return;
+      showAppToast(context, 'No se pudo eliminar el logro', type: 'error');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.of(context).size.width < 900;
-
     return Material(
       color: DashColors.bg,
       child: RefreshIndicator(
@@ -268,7 +220,6 @@ class _PerfilScreenState extends State<PerfilScreen> {
               child: LayoutBuilder(
                 builder: (context, c) {
                   final ancho = c.maxWidth > 900;
-
                   final info = PerfilInfoCard(
                     isEditing: _isEditing,
                     loading: _loading,
@@ -289,56 +240,14 @@ class _PerfilScreenState extends State<PerfilScreen> {
                     onAdd: _addAchievement,
                     onDelete: _deleteAchievement,
                   );
-
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_error != null) ...[
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 16),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: DashColors.cardDark,
-                            borderRadius: BorderRadius.circular(AppRadii.panel),
-                            border: Border.all(
-                              color: DashColors.dangerOutlineBorder,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.error_outline_rounded,
-                                color: DashColors.red,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  _error!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: DashColors.text1,
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: _cargarPerfil,
-                                child: const Text(
-                                  'Reintentar',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: DashColors.accent2,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                      if (_error != null)
+                        PerfilErrorBanner(
+                          message: _error!,
+                          onRetry: _cargarPerfil,
                         ),
-                      ],
                       PerfilHeader(
                         ancho: ancho,
                         isEditing: _isEditing,

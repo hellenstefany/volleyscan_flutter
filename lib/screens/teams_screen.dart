@@ -6,6 +6,7 @@ import '../theme/dash_colors.dart';
 import '../widgets/usuario/drawer/menu_button.dart';
 import '../widgets/usuario/entrenador/coach_directory_section.dart';
 import '../widgets/usuario/entrenador/coach_status_widgets.dart';
+import '../widgets/usuario/equipos/join_by_link_dialog.dart';
 import '../widgets/usuario/equipos/team_card.dart';
 import '../widgets/usuario/equipos/team_invitations_section.dart';
 import '../widgets/usuario/equipos/teams_header_and_states.dart';
@@ -158,6 +159,21 @@ class _TeamsScreenState extends State<TeamsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const TeamsPageHeader(),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  final changed = await showJoinByLinkDialog(context);
+                                  if (changed && mounted) _cargarDatos(silent: true);
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: DashColors.cyan,
+                                  side: BorderSide(color: DashColors.cyan.withValues(alpha: 0.45)),
+                                ),
+                                icon: const Icon(Icons.link_rounded, size: 17),
+                                label: const Text('Unirse con enlace o código'),
+                              ),
+                            ),
                             if (_error.isNotEmpty)
                               CoachAlertBanner(message: _error),
                             if (_aviso.isNotEmpty)

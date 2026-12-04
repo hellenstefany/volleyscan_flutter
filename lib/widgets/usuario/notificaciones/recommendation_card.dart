@@ -32,13 +32,19 @@ class RecommendationCard extends StatelessWidget {
             SizedBox(
               height: 140,
               width: double.infinity,
-              child: Image.network(
-                rec.imageUrl,
-                fit: BoxFit.cover,
-                loadingBuilder: (_, child, progress) =>
-                    progress == null ? child : _placeholder(),
-                errorBuilder: (_, _, _) => _placeholder(),
-              ),
+              child: rec.imageUrl.startsWith('assets/')
+                  ? Image.asset(
+                      rec.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => _placeholder(),
+                    )
+                  : Image.network(
+                      rec.imageUrl,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (_, child, progress) =>
+                          progress == null ? child : _placeholder(),
+                      errorBuilder: (_, _, _) => _placeholder(),
+                    ),
             ),
             Padding(
               padding: const EdgeInsets.all(16),

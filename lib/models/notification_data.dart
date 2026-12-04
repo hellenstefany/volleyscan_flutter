@@ -140,24 +140,21 @@ class NotificationsData {
       id: 1,
       title: 'Enfócate en tu salto',
       desc: 'Mejora la altura y la explosividad.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&q=75',
+      imageUrl: 'assets/images/image.jpg',
       target: RecommendationTarget.routines,
     ),
     Recommendation(
       id: 2,
       title: 'Trabaja tu recepción',
       desc: 'Practica la plataforma más baja.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=400&q=75',
+      imageUrl: 'assets/images/image.jpg',
       target: RecommendationTarget.routines,
     ),
     Recommendation(
       id: 3,
       title: 'Analiza tu saque',
       desc: 'Detecta errores con la IA en tiempo real.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1547347298-4074fc3086f0?w=400&q=75',
+      imageUrl: 'assets/images/image.jpg',
       target: RecommendationTarget.analysis,
     ),
   ];

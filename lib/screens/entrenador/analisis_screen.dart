@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:volleyscan_mobile/services/api_service.dart';
+import 'package:volleyscan_mobile/services/chat_ia_service.dart';
 import 'package:volleyscan_mobile/theme/app_theme.dart';
 import 'package:volleyscan_mobile/widgets/entrenador/analisis/analisis_header.dart';
 import 'package:volleyscan_mobile/widgets/entrenador/analisis/analisis_input_footer.dart';
@@ -74,17 +75,25 @@ class _AnalisisScreenState extends State<AnalisisScreen> {
     _scrollAlFinal();
 
     try {
-      final sendFn = widget.onSend ?? ApiService().enviarMensajeChatIA;
+      final sendFn = widget.onSend ?? ChatIaService.enviarMensaje;
       final respuesta = await sendFn(mensaje);
       if (!mounted) return;
       setState(() {
         _mensajes.add(ChatMsg(true, respuesta, horaActual()));
       });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _mensajes.add(
+          ChatMsg(
+            true,
+            '⚠️ ${e.message}',
+            horaActual(),
+          ),
+        );
+      });
     } catch (_) {
       if (!mounted) return;
-      // En Next (`page.jsx`), cuando falla la petición a `:8010/chat`,
-      // se agrega una burbuja de respuesta del coach con el aviso de desconexión
-      // y NO se vuelve a copiar el texto al input ni quedan burbujas huérfanas.
       setState(() {
         _mensajes.add(
           ChatMsg(

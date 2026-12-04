@@ -25,12 +25,24 @@ class ConfigGeneralSection extends StatelessWidget {
     this.loggingOut = false,
   });
 
-  Widget _select(String key, List<String> options, {double w = 170}) {
+  Widget _mappedSelect(
+    String key,
+    Map<String, String> labels, {
+    double w = 170,
+  }) {
+    final code = (values[key] ?? labels.keys.first).toString();
+    final currentLabel = labels[code] ?? labels.values.first;
     return ConfigSelect(
-      value: values[key] as String,
-      options: options,
+      value: currentLabel,
+      options: labels.values.toList(),
       width: w,
-      onChanged: (x) => onSet(key, x),
+      onChanged: (selectedLabel) {
+        final entry = labels.entries.firstWhere(
+          (e) => e.value == selectedLabel,
+          orElse: () => labels.entries.first,
+        );
+        onSet(key, entry.key);
+      },
     );
   }
 
@@ -43,36 +55,16 @@ class ConfigGeneralSection extends StatelessWidget {
       children: [
         ConfigFieldRow(
           name: 'Unidad de medida',
-          trailing: _select('unidad', const [
-            'Métrico (kg, cm)',
-            'Imperial (lb, in)',
-          ]),
-        ),
-        ConfigFieldRow(
-          name: 'Idioma',
-          trailing: _select('idioma', const [
-            'Español',
-            'English',
-            'Português',
-          ]),
-        ),
-        ConfigFieldRow(
-          name: 'Tema',
-          trailing: _select('tema', const [
-            'Oscuro',
-            'AMOLED',
-            'Navy',
-            'Midnight',
-          ]),
+          trailing: _mappedSelect('unidad_medida', configUnidadesLabels),
         ),
         ConfigFieldRow(
           name: 'Calidad de video para análisis',
-          trailing: _select('video', const ['Baja', 'Media', 'Alta']),
+          trailing: _mappedSelect('calidad_video', configVideoLabels),
         ),
         ConfigFieldRow(
           name: 'Guardar videos automáticamente',
           desc: 'Los videos de análisis se guardan en tu historial',
-          trailing: _toggle('autoVideo'),
+          trailing: _toggle('guardar_videos'),
           last: true,
         ),
       ],
@@ -88,21 +80,21 @@ class ConfigGeneralSection extends StatelessWidget {
             style: TextStyle(fontSize: 12, color: ConfigTheme.muted),
           ),
         ),
-        _select('privacidad', const [
-          'Solo yo',
-          'Mi equipo',
-          'Todos',
-        ], w: double.infinity),
+        _mappedSelect(
+          'visibilidad_analisis',
+          configVisibilidadLabels,
+          w: double.infinity,
+        ),
         const SizedBox(height: 14),
         ConfigFieldRow(
           name: 'Permitir comentarios',
           small: true,
-          trailing: _toggle('comentarios'),
+          trailing: _toggle('permitir_comentarios'),
         ),
         ConfigFieldRow(
           name: 'Compartir progreso',
           small: true,
-          trailing: _toggle('compartir'),
+          trailing: _toggle('compartir_progreso'),
           last: true,
         ),
         const SizedBox(height: 16),

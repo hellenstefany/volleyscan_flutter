@@ -1,92 +1,93 @@
 import 'package:flutter/material.dart';
 
-/// Función para mostrar un aviso (snackbar) desde las secciones.
+/// Función para mostrar un aviso (toast) desde las secciones.
 typedef ConfigToast = void Function(String icon, String msg, [Color color]);
 
 /// Callback para modificar un valor de configuración.
 typedef ConfigSetter = void Function(String key, dynamic value);
 
-/// (nombre, email, rol, color)
-typedef ConfigMember = (String, String, String, Color);
-
-class ConfigThemeOpt {
-  final String id;
-  final String name;
-  final List<Color> colors;
-  const ConfigThemeOpt(this.id, this.name, this.colors);
-}
-
-const configThemes = [
-  ConfigThemeOpt('dark', 'Oscuro', [
-    Color(0xFF0D0F1A),
-    Color(0xFF131629),
-    Color(0xFF7C5CFC),
-  ]),
-  ConfigThemeOpt('amoled', 'AMOLED', [
-    Color(0xFF000000),
-    Color(0xFF0A0A0A),
-    Color(0xFF7C5CFC),
-  ]),
-  ConfigThemeOpt('navy', 'Navy', [
-    Color(0xFF0F1923),
-    Color(0xFF162032),
-    Color(0xFF00D4FF),
-  ]),
-  ConfigThemeOpt('midnight', 'Midnight', [
-    Color(0xFF12111A),
-    Color(0xFF1A1828),
-    Color(0xFFE056FD),
-  ]),
-];
-
-const configAccentColors = [
-  ('Violeta', Color(0xFF7C5CFC)),
-  ('Cian', Color(0xFF00D4FF)),
-  ('Verde', Color(0xFF26DE81)),
-  ('Naranja', Color(0xFFFF9F43)),
-  ('Rojo', Color(0xFFFF6B6B)),
-  ('Rosa', Color(0xFFE056FD)),
-];
-
-const configNotifTypes = [
-  'Nuevas rutinas asignadas',
-  'Recordatorio de sesión (30 min antes)',
-  'Reportes generados por IA',
-  'Inasistencias de deportistas',
-  'Actualizaciones del sistema',
-  'Consejos de entrenamiento semanales',
-];
-
+/// Pestañas oficiales de Configuración del Entrenador (alineadas con Next.js).
 const configNavItems = [
   ('General', 'General', Icons.tune_rounded),
-  ('seguridad', 'Seguridad', Icons.lock_outline_rounded),
-  ('tema', 'Tema', Icons.palette_outlined),
   ('notificaciones', 'Notificaciones', Icons.notifications_none_rounded),
-  ('equipo', 'Equipo', Icons.groups_outlined),
-  ('peligro', 'Eliminar', Icons.warning_amber_rounded),
+  ('seguridad', 'Seguridad', Icons.lock_outline_rounded),
 ];
 
-const configMembers = <ConfigMember>[
-  ('Agustín Luligo', 'agustin@volleyai.com', 'Admin', Color(0xFF7C5CFC)),
-  ('Carla Ríos', 'carla@volleyai.com', 'Entrenador', Color(0xFF26DE81)),
-  ('Pedro Gómez', 'pedro@volleyai.com', 'Analista', Color(0xFFF7B731)),
-];
-
-Map<String, dynamic> configDefaults() => {
-  'unidad': 'Métrico (kg, cm)',
-  'idioma': 'Español',
-  'tema': 'Oscuro',
-  'video': 'Baja',
-  'autoVideo': true,
-  'privacidad': 'Solo yo',
-  'comentarios': false,
-  'compartir': true,
-  '2fa': false,
-  '2faSms': true,
-  'push': true,
-  'email': true,
-  'sms': false,
-  for (final n in configNotifTypes) 'n:$n': true,
-  'themeId': 'dark',
-  'accent': 0xFF7C5CFC,
+const configUnidadesLabels = <String, String>{
+  'metrico': 'Métrico (kg, cm)',
+  'imperial': 'Imperial (lb, in)',
 };
+
+const configVideoLabels = <String, String>{
+  'baja': 'Baja',
+  'media': 'Media',
+  'alta': 'Alta',
+};
+
+const configVisibilidadLabels = <String, String>{
+  'solo': 'Solo yo',
+  'entrenador': 'Mi entrenador',
+  'equipo': 'Mi equipo',
+  'todos': 'Todos',
+};
+
+/// Valores por defecto de los 9 campos persistidos en `GET/PATCH /api/panel/configuracion`.
+Map<String, dynamic> configDefaults() => {
+      'unidad_medida': 'metrico',
+      'calidad_video': 'media',
+      'guardar_videos': true,
+      'notif_sesion': true,
+      'notif_analisis': true,
+      'notif_contenido': false,
+      'compartir_progreso': true,
+      'permitir_comentarios': true,
+      'visibilidad_analisis': 'solo',
+    };
+
+/// Normaliza la respuesta de `/api/panel/configuracion` a los 9 campos editables.
+Map<String, dynamic> configFromApi(Map<String, dynamic> raw) {
+  final def = configDefaults();
+  final unidad = (raw['unidad_medida'] ?? def['unidad_medida']).toString();
+  final video = (raw['calidad_video'] ?? def['calidad_video']).toString();
+  final vis =
+      (raw['visibilidad_analisis'] ?? def['visibilidad_analisis']).toString();
+
+  return {
+    'unidad_medida': configUnidadesLabels.containsKey(unidad) ? unidad : 'metrico',
+    'calidad_video': configVideoLabels.containsKey(video) ? video : 'media',
+    'guardar_videos': raw['guardar_videos'] is bool
+        ? raw['guardar_videos']
+        : def['guardar_videos'],
+    'notif_sesion': raw['notif_sesion'] is bool
+        ? raw['notif_sesion']
+        : def['notif_sesion'],
+    'notif_analisis': raw['notif_analisis'] is bool
+        ? raw['notif_analisis']
+        : def['notif_analisis'],
+    'notif_contenido': raw['notif_contenido'] is bool
+        ? raw['notif_contenido']
+        : def['notif_contenido'],
+    'compartir_progreso': raw['compartir_progreso'] is bool
+        ? raw['compartir_progreso']
+        : def['compartir_progreso'],
+    'permitir_comentarios': raw['permitir_comentarios'] is bool
+        ? raw['permitir_comentarios']
+        : def['permitir_comentarios'],
+    'visibilidad_analisis':
+        configVisibilidadLabels.containsKey(vis) ? vis : 'solo',
+  };
+}
+
+/// Devuelve únicamente los campos modificados respecto al estado guardado.
+Map<String, dynamic> configDiff(
+  Map<String, dynamic> current,
+  Map<String, dynamic> saved,
+) {
+  final diff = <String, dynamic>{};
+  for (final key in configDefaults().keys) {
+    if (current[key] != saved[key]) {
+      diff[key] = current[key];
+    }
+  }
+  return diff;
+}
