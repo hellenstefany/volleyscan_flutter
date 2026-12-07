@@ -123,8 +123,8 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
     if (id == 'panel' && widget.selectedId == 'dashboard') return true;
     if (id == 'analisis_ia' && widget.selectedId == 'analisis') return true;
     if (id == 'analisis' && widget.selectedId == 'analisis_ia') return true;
-    if (id == 'historial_ia' && widget.selectedId == 'histtrial') return true;
-    if (id == 'histtrial' && widget.selectedId == 'historial_ia') return true;
+    if (id == 'historial_ia' && widget.selectedId == 'historial') return true;
+    if (id == 'historial' && widget.selectedId == 'historial_ia') return true;
     return false;
   }
 

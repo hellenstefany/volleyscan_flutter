@@ -9,7 +9,7 @@ import 'api_service.dart';
 /// Cliente para el microservicio de Chat IA (`C:\volleyscan\chat_bot\VolleyIA\ia-fastapi`,
 /// puerto `8010`, endpoint `POST /chat`).
 class ChatIaService {
-  static const _timeout = Duration(seconds: 60);
+  static const _timeout = Duration(seconds: 120);
 
   static const String _envChatUrl = String.fromEnvironment(
     'CHAT_API_URL',

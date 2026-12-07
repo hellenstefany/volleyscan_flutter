@@ -33,7 +33,7 @@ const _nav = <_NavGroup>[
     _NavItem('rutinas', FontAwesomeIcons.dumbbell, 'Rutinas'),
     _NavItem('registro_rutinas', FontAwesomeIcons.clipboardCheck, 'Registro de rutinas'),
     _NavItem('reportes', FontAwesomeIcons.fileLines, 'Reportes'),
-    _NavItem('analisis', FontAwesomeIcons.microchip, 'Análisis IA'),
+    _NavItem('analisis', FontAwesomeIcons.microchip, 'Chat IA'),
   ]),
   _NavGroup('Sistema', [
     _NavItem('configuracion', FontAwesomeIcons.gear, 'Configuración'),

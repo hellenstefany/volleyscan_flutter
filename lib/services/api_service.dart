@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -65,46 +65,15 @@ class ApiException implements Exception {
 class ApiService {
   /// Permite sobreescribir la URL base al compilar/ejecutar:
   /// `flutter run --dart-define=API_URL=http://192.168.1.50:8000/api`
-  static const String _envBaseUrl = String.fromEnvironment('API_URL');
-
-  /// Permite sobreescribir la URL del microservicio de Chat IA:
-  /// `flutter run --dart-define=AI_API_URL=http://192.168.1.50:8010`
-  static const String _envAiBaseUrl = String.fromEnvironment(
-    'AI_API_URL',
-    defaultValue: '',
+  static const String _envBaseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'http://127.0.0.1:8000/api',
   );
 
-  /// URL base:
-  /// - Si se pasa `--dart-define=API_URL=...`, usa ese valor.
-  /// - En Android (emulador): `http://10.0.2.2:8000/api`
-  /// - En Web / Windows / iOS Simulator: `http://127.0.0.1:8000/api`
-  static String get baseUrl {
-    if (_envBaseUrl.isNotEmpty) {
-      return _envBaseUrl.endsWith('/')
-          ? _envBaseUrl.substring(0, _envBaseUrl.length - 1)
-          : _envBaseUrl;
-    }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000/api';
-    }
-    return 'http://127.0.0.1:8000/api';
-  }
-
-  /// URL base del servicio de Chat IA (`:8010` en Next `src/app/services/api.js`):
-  /// - Si se pasa `--dart-define=AI_API_URL=...`, usa ese valor.
-  /// - En Android (emulador): `http://10.0.2.2:8010`
-  /// - En Web / Windows / iOS Simulator: `http://127.0.0.1:8010`
-  static String get aiBaseUrl {
-    if (_envAiBaseUrl.isNotEmpty) {
-      return _envAiBaseUrl.endsWith('/')
-          ? _envAiBaseUrl.substring(0, _envAiBaseUrl.length - 1)
-          : _envAiBaseUrl;
-    }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8010';
-    }
-    return 'http://127.0.0.1:8010';
-  }
+  /// URL base (default `http://127.0.0.1:8000/api` en todas las plataformas).
+  static String get baseUrl => _envBaseUrl.endsWith('/')
+      ? _envBaseUrl.substring(0, _envBaseUrl.length - 1)
+      : _envBaseUrl;
 
   /// Key global de navegación para redirigir al Login cuando vence el JWT (401).
   static final GlobalKey<NavigatorState> navigatorKey =
@@ -1680,65 +1649,6 @@ class ApiService {
       statusCode: 0,
       message: 'No se pudo actualizar el nivel.',
     );
-  }
-
-  /// Envía una consulta al entrenador virtual (`POST $aiBaseUrl/chat`).
-  Future<String> enviarMensajeChatIA(String mensaje) async {
-    const aiTimeout = Duration(seconds: 30);
-    try {
-      final response = await http
-          .post(
-            Uri.parse('$aiBaseUrl/chat'),
-            headers: const {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: jsonEncode({'mensaje': mensaje}),
-          )
-          .timeout(aiTimeout);
-
-      final body = _decodeBody(response);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        if (body is Map && body['respuesta'] != null) {
-          return body['respuesta'].toString();
-        }
-        throw const ApiException(
-          statusCode: 0,
-          message: 'Respuesta inesperada de VolleyScan AI.',
-        );
-      }
-
-      throw ApiException(
-        statusCode: response.statusCode,
-        message: _extractErrorMessage(response.statusCode, body),
-        data: body,
-      );
-    } on ApiException {
-      rethrow;
-    } on TimeoutException {
-      throw const ApiException(
-        statusCode: 0,
-        message:
-            'Tiempo de espera agotado al conectar con VolleyScan AI (:8010).',
-      );
-    } on SocketException {
-      throw const ApiException(
-        statusCode: 0,
-        message:
-            'No se pudo conectar con VolleyScan AI. Verifica que el servicio (:8010) esté encendido.',
-      );
-    } on http.ClientException {
-      throw const ApiException(
-        statusCode: 0,
-        message:
-            'No se pudo conectar con VolleyScan AI. Verifica que el servicio (:8010) esté encendido.',
-      );
-    } catch (_) {
-      throw const ApiException(
-        statusCode: 0,
-        message: 'No se pudo conectar con VolleyScan AI.',
-      );
-    }
   }
 
   /// Convierte URL relativa `/media/...` en absoluta respecto al host del backend.

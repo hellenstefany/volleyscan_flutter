@@ -32,9 +32,16 @@ void goToMenuItem(
   if (isCurrent) return;
 
   final nav = Navigator.of(context);
+  final fromDashboard = current == 'dashboard' || current == 'panel';
 
-  void replace(Widget screen) =>
-      nav.pushReplacement(MaterialPageRoute(builder: (_) => screen));
+  void open(Widget screen) {
+    final route = MaterialPageRoute(builder: (_) => screen);
+    if (fromDashboard) {
+      nav.push(route);
+    } else {
+      nav.pushReplacement(route);
+    }
+  }
 
   switch (id) {
     case 'dashboard':
@@ -45,48 +52,48 @@ void goToMenuItem(
       );
       break;
     case 'perfil':
-      replace(ProfileScreen(userName: userName));
+      open(ProfileScreen(userName: userName));
       break;
     case 'entrenador':
-      replace(const CoachScreen());
+      open(const CoachScreen());
       break;
     case 'equipos':
-      replace(const TeamsScreen());
+      open(const TeamsScreen());
       break;
     case 'horario':
-      replace(const ScheduleScreen());
+      open(const ScheduleScreen());
       break;
     case 'partidos':
-      replace(const MatchesScreen());
+      open(const MatchesScreen());
       break;
     case 'rutinas':
-      replace(const RoutinesScreen());
+      open(const RoutinesScreen());
       break;
     case 'mi_nivel':
-      replace(const MyLevelScreen());
+      open(const MyLevelScreen());
       break;
     case 'historial':
-      replace(const HistoryScreen());
+      open(const HistoryScreen());
       break;
     case 'contenido':
-      replace(const ContentScreen());
+      open(const ContentScreen());
       break;
     case 'progreso':
-      replace(const ProgressScreen());
+      open(const ProgressScreen());
       break;
     case 'analisis':
     case 'analisis_ia':
-      replace(const AnalysisScreen());
+      open(const AnalysisScreen());
       break;
     case 'histtrial':
     case 'historial_ia':
-      replace(const HistoryScreen());
+      open(const HistoryScreen());
       break;
     case 'notificaciones':
-      replace(const NotificationsScreen());
+      open(const NotificationsScreen());
       break;
     case 'configuracion':
-      replace(const SettingsScreen());
+      open(const SettingsScreen());
       break;
   }
 }
