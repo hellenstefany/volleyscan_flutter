@@ -16,7 +16,7 @@ class ChatIaService {
     defaultValue: 'https://volleyscan-chat-ia.onrender.com',
   );
 
-  /// URL base del servicio FastAPI de Chat IA (default `http://127.0.0.1:8010`).
+  /// URL base del servicio FastAPI de Chat IA (default `https://volleyscan-chat-ia.onrender.com`).
   static String get baseUrl => _envChatUrl.endsWith('/')
       ? _envChatUrl.substring(0, _envChatUrl.length - 1)
       : _envChatUrl;
@@ -66,9 +66,11 @@ class ChatIaService {
       }
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        final msg = (decoded is Map && decoded['detail'] != null)
-            ? decoded['detail'].toString()
-            : 'Error del asistente IA (código ${response.statusCode}).';
+        final msg = response.statusCode == 503
+            ? 'El asistente está ocupado, intenta de nuevo en unos segundos.'
+            : (decoded is Map && decoded['detail'] != null)
+                ? decoded['detail'].toString()
+                : 'Error del asistente IA (código ${response.statusCode}).';
         throw ApiException(
           statusCode: response.statusCode,
           message: msg,
@@ -86,7 +88,7 @@ class ChatIaService {
     } on TimeoutException {
       throw const ApiException(
         statusCode: 0,
-        message: 'El asistente tardó demasiado en responder.',
+        message: 'El asistente está ocupado, intenta de nuevo en unos segundos.',
       );
     } on SocketException {
       throw const ApiException(
