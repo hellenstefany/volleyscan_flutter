@@ -7,7 +7,6 @@ import '../widgets/usuario/drawer/menu_button.dart';
 import '../widgets/usuario/entrenador/coach_directory_section.dart';
 import '../widgets/usuario/notificaciones/notification_filters.dart';
 import '../widgets/usuario/notificaciones/notification_item.dart';
-import '../widgets/usuario/notificaciones/recommendation_card.dart';
 import 'analysis_screen.dart';
 import 'coach_screen.dart';
 import 'history_screen.dart';
@@ -271,13 +270,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     showAppToast(context, 'Todas las notificaciones eliminadas.');
   }
 
-  void _openRecommendation(Recommendation rec) {
-    final Widget page = rec.target == RecommendationTarget.analysis
-        ? const AnalysisScreen()
-        : const RoutinesScreen();
-    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -299,13 +291,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
-                    child: Column(
-                      children: [
-                        _buildNotificationsPanel(),
-                        const SizedBox(height: 16),
-                        _buildRecommendationsPanel(),
-                      ],
-                    ),
+                    child: _buildNotificationsPanel(),
                   ),
                 ),
               ),
@@ -344,7 +330,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           const SizedBox(width: 14),
           const Expanded(
             child: Text(
-              'Notificaciones y Feedback',
+              'Notificaciones',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -533,38 +519,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildRecommendationsPanel() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: DashColors.cardDark,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: DashColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Recomendaciones para ti',
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              color: DashColors.textPrimary,
-              fontSize: 17.5,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 14),
-          for (final rec in NotificationsData.recommendations)
-            RecommendationCard(
-              recommendation: rec,
-              onTap: () => _openRecommendation(rec),
-            ),
-        ],
       ),
     );
   }

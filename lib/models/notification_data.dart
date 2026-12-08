@@ -116,49 +116,7 @@ class NotificationFilter {
   const NotificationFilter(this.value, this.label);
 }
 
-enum RecommendationTarget { routines, analysis }
-
-class Recommendation {
-  final int id;
-  final String title;
-  final String desc;
-  final String imageUrl;
-  final RecommendationTarget target;
-
-  const Recommendation({
-    required this.id,
-    required this.title,
-    required this.desc,
-    required this.imageUrl,
-    required this.target,
-  });
-}
-
 class NotificationsData {
-  static const recommendations = [
-    Recommendation(
-      id: 1,
-      title: 'Enfócate en tu salto',
-      desc: 'Mejora la altura y la explosividad.',
-      imageUrl: 'assets/images/image.jpg',
-      target: RecommendationTarget.routines,
-    ),
-    Recommendation(
-      id: 2,
-      title: 'Trabaja tu recepción',
-      desc: 'Practica la plataforma más baja.',
-      imageUrl: 'assets/images/image.jpg',
-      target: RecommendationTarget.routines,
-    ),
-    Recommendation(
-      id: 3,
-      title: 'Analiza tu saque',
-      desc: 'Detecta errores con la IA en tiempo real.',
-      imageUrl: 'assets/images/image.jpg',
-      target: RecommendationTarget.analysis,
-    ),
-  ];
-
   static const filters = [
     NotificationFilter('all', 'Todas'),
     NotificationFilter('unread', 'Sin leer'),
