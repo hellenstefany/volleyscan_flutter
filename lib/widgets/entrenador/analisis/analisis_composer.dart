@@ -118,178 +118,53 @@ class AnalisisComposer extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 22),
-            // ── .ai-composer-bar: herramientas izquierda + contador y enviar derecha ──
+            // ── .ai-composer-bar: contador y enviar derecha ──
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Expanded(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: const [
-                      _RoundToolBtn(
-                        icon: Icons.add_rounded,
-                        tooltip: 'Adjuntar',
-                      ),
-                      _PillToolBtn(
-                        icon: Icons.tune_rounded,
-                        label: 'Ajustes',
-                      ),
-                      _PillToolBtn(
-                        icon: Icons.grid_view_rounded,
-                        label: 'Opciones',
-                      ),
-                    ],
+                Text(
+                  '$len/$max',
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 10.9,
+                    color: AnalisisTheme.text3,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$len/$max',
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 10.9,
-                        color: AnalisisTheme.text3,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Opacity(
-                      opacity: puedeEnviar ? 1 : 0.35,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(17),
-                        onTap: puedeEnviar
-                            ? () => onSend(controller.text)
+                const SizedBox(width: 12),
+                Opacity(
+                  opacity: puedeEnviar ? 1 : 0.35,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(17),
+                    onTap: puedeEnviar
+                        ? () => onSend(controller.text)
+                        : null,
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: AnalisisTheme.sendBg,
+                        shape: BoxShape.circle,
+                        boxShadow: puedeEnviar
+                            ? [
+                                BoxShadow(
+                                  color: Colors.white.withValues(
+                                    alpha: 0.2,
+                                  ),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ]
                             : null,
-                        child: Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: AnalisisTheme.sendBg,
-                            shape: BoxShape.circle,
-                            boxShadow: puedeEnviar
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.2,
-                                      ),
-                                      blurRadius: 18,
-                                      offset: const Offset(0, 6),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: const Icon(
-                            Icons.send_rounded,
-                            size: 15,
-                            color: AnalisisTheme.sendFg,
-                          ),
-                        ),
+                      ),
+                      child: const Icon(
+                        Icons.send_rounded,
+                        size: 15,
+                        color: AnalisisTheme.sendFg,
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RoundToolBtn extends StatefulWidget {
-  final IconData icon;
-  final String tooltip;
-
-  const _RoundToolBtn({required this.icon, required this.tooltip});
-
-  @override
-  State<_RoundToolBtn> createState() => _RoundToolBtnState();
-}
-
-class _RoundToolBtnState extends State<_RoundToolBtn> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: Tooltip(
-        message: widget.tooltip,
-        child: Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: AnalisisTheme.surface2,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: _hover
-                  ? AnalisisTheme.accent.withValues(alpha: 0.55)
-                  : AnalisisTheme.lineStrong,
-            ),
-          ),
-          child: Icon(
-            widget.icon,
-            size: 15,
-            color: _hover ? AnalisisTheme.text : AnalisisTheme.text2,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PillToolBtn extends StatefulWidget {
-  final IconData icon;
-  final String label;
-
-  const _PillToolBtn({required this.icon, required this.label});
-
-  @override
-  State<_PillToolBtn> createState() => _PillToolBtnState();
-}
-
-class _PillToolBtnState extends State<_PillToolBtn> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = _hover ? AnalisisTheme.text : AnalisisTheme.text2;
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: AnalisisTheme.surface2,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: _hover
-                ? AnalisisTheme.accent.withValues(alpha: 0.55)
-                : AnalisisTheme.lineStrong,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(widget.icon, size: 13, color: fg),
-            const SizedBox(width: 6),
-            Text(
-              widget.label,
-              style: TextStyle(
-                fontSize: 12.2,
-                color: fg,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 14,
-              color: fg.withValues(alpha: 0.7),
             ),
           ],
         ),

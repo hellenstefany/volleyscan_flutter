@@ -35,6 +35,8 @@ class DashboardTopbar extends StatelessWidget {
       children: [
         Text(
           titleText,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: narrow ? 20 : 24,
             fontWeight: FontWeight.w700,
@@ -55,6 +57,8 @@ class DashboardTopbar extends StatelessWidget {
         else
           Text(
             subtitleText,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 13,
               color: DashboardTheme.textSecondary,
@@ -65,8 +69,9 @@ class DashboardTopbar extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      // En móvil dejamos espacio para el botón flotante del menú
-      padding: EdgeInsets.fromLTRB(narrow ? 68 : 28, 20, narrow ? 16 : 28, 20),
+      // En móvil dejamos espacio para el menú (izquierda) y la campana (derecha);
+      // en escritorio dejamos espacio a la derecha para la campana flotante.
+      padding: EdgeInsets.fromLTRB(narrow ? 68 : 28, 20, narrow ? 64 : 72, 20),
       decoration: const BoxDecoration(
         color: DashboardTheme.bgSecondary,
         border: Border(bottom: BorderSide(color: DashboardTheme.border)),

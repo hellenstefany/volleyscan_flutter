@@ -28,13 +28,17 @@ class ConfigTopbar extends StatelessWidget {
           style: TextStyle(fontSize: 22, color: ConfigTheme.accent),
         ),
         const SizedBox(width: 8),
-        const Text(
-          'Configuración',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1,
-            color: ConfigTheme.text,
+        const Flexible(
+          child: Text(
+            'Configuración',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1,
+              color: ConfigTheme.text,
+            ),
           ),
         ),
         if (dirty) ...[
@@ -76,8 +80,8 @@ class ConfigTopbar extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      // En móvil dejamos espacio para el botón flotante del menú
-      padding: EdgeInsets.fromLTRB(narrow ? 64 : 28, 18, narrow ? 16 : 28, 18),
+      // Dejamos espacio para el menú flotante (izquierda en móvil) y la campana (derecha)
+      padding: EdgeInsets.fromLTRB(narrow ? 64 : 28, 18, narrow ? 64 : 72, 18),
       decoration: const BoxDecoration(
         color: ConfigTheme.panel,
         border: Border(bottom: BorderSide(color: ConfigTheme.border)),
@@ -86,10 +90,7 @@ class ConfigTopbar extends StatelessWidget {
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: title,
-                ),
+                title,
                 const SizedBox(height: 12),
                 actions,
               ],

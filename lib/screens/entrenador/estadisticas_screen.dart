@@ -5,6 +5,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/dash_colors.dart';
 import '../../utils/exportador_reportes.dart';
+import '../../widgets/entrenador/coach_page_header.dart';
 import '../../widgets/entrenador/equipos/equipos_common_widgets.dart';
 import '../../widgets/entrenador/estadisticas/estadisticas_alertas_ranking.dart';
 import '../../widgets/entrenador/estadisticas/estadisticas_evolucion_card.dart';
@@ -117,7 +118,7 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
             onRefresh: () => _cargar(),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(mobile ? 14 : 24, mobile ? 64 : 28, mobile ? 14 : 24, 90),
+              padding: coachPagePadding(w),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1240),
@@ -184,52 +185,47 @@ class _EstadisticasScreenState extends State<EstadisticasScreen> {
         ? 'Rendimiento ${datos.equipo != null ? 'de ${datos.equipo!.nombre}' : 'de tus deportistas'} en ${per.largo} · ${formatStatsShortDate(datos.periodo.desde)} – ${formatStatsShortDate(datos.periodo.hasta)}'
         : 'Rendimiento de tus deportistas';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text('Estadísticas', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: DashColors.text1)),
-        const SizedBox(height: 4),
-        Text(sub, style: const TextStyle(fontSize: 14, color: DashColors.textMuted)),
-        const SizedBox(height: 14),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (datos != null && datos.equipos.isNotEmpty)
-              Container(
-                height: 38,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: DashColors.cardDark, borderRadius: BorderRadius.circular(12), border: Border.all(color: DashColors.coachBorder)),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<int?>(
-                    value: datos.equipos.any((e) => e.id == _equipoId) ? _equipoId : null,
-                    dropdownColor: DashColors.cardDark,
-                    icon: const Icon(Icons.groups_rounded, size: 16, color: DashColors.textMuted),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: DashColors.text1),
-                    items: [
-                      const DropdownMenuItem<int?>(value: null, child: Text('Todos mis deportistas')),
-                      for (final e in datos.equipos) DropdownMenuItem<int?>(value: e.id, child: Text(e.nombre)),
-                    ],
-                    onChanged: _cambiarEquipo,
-                  ),
+    return CoachPageHeader(
+      title: 'Estadísticas',
+      subtitle: sub,
+      bottom: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (datos != null && datos.equipos.isNotEmpty)
+            Container(
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(color: DashColors.cardDark, borderRadius: BorderRadius.circular(12), border: Border.all(color: DashColors.coachBorder)),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<int?>(
+                  value: datos.equipos.any((e) => e.id == _equipoId) ? _equipoId : null,
+                  dropdownColor: DashColors.cardDark,
+                  icon: const Icon(Icons.groups_rounded, size: 16, color: DashColors.textMuted),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: DashColors.text1),
+                  items: [
+                    const DropdownMenuItem<int?>(value: null, child: Text('Todos mis deportistas')),
+                    for (final e in datos.equipos) DropdownMenuItem<int?>(value: e.id, child: Text(e.nombre)),
+                  ],
+                  onChanged: _cambiarEquipo,
                 ),
               ),
-            for (final p in kEstadisticasPeriodos)
-              ChoiceChip(
-                label: Text(p.corto),
-                selected: _dias == p.dias,
-                onSelected: (_) => _cambiarPeriodo(p.dias),
-                selectedColor: DashColors.blue.withValues(alpha: 0.28),
-                backgroundColor: DashColors.cardDark,
-                labelStyle: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600, color: _dias == p.dias ? DashColors.accent2 : DashColors.textMuted),
-                side: BorderSide(color: _dias == p.dias ? DashColors.blueLight : DashColors.coachBorder),
-              ),
-            EquipoSecButton(label: 'Exportar CSV', mini: true, onTap: () => _exportar('csv')),
-            EquipoPrimButton(label: 'Imprimir reporte', mini: true, onTap: () => _exportar('pdf')),
-          ],
-        ),
-      ],
+            ),
+          for (final p in kEstadisticasPeriodos)
+            ChoiceChip(
+              label: Text(p.corto),
+              selected: _dias == p.dias,
+              onSelected: (_) => _cambiarPeriodo(p.dias),
+              selectedColor: DashColors.blue.withValues(alpha: 0.28),
+              backgroundColor: DashColors.cardDark,
+              labelStyle: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600, color: _dias == p.dias ? DashColors.accent2 : DashColors.textMuted),
+              side: BorderSide(color: _dias == p.dias ? DashColors.blueLight : DashColors.coachBorder),
+            ),
+          EquipoSecButton(label: 'Exportar CSV', mini: true, onTap: () => _exportar('csv')),
+          EquipoPrimButton(label: 'Imprimir reporte', mini: true, onTap: () => _exportar('pdf')),
+        ],
+      ),
     );
   }
 

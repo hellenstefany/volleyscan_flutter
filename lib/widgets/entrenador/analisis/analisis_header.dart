@@ -18,17 +18,21 @@ class AnalisisHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(narrow ? 64 : 28, 20, narrow ? 16 : 28, 20),
+      padding: EdgeInsets.fromLTRB(narrow ? 64 : 28, 20, narrow ? 64 : 72, 20),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
-            'Chat IA',
-            style: TextStyle(
-              fontSize: 16.8,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
-              color: AnalisisTheme.text,
+          const Expanded(
+            child: Text(
+              'Chat IA',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 16.8,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+                color: AnalisisTheme.text,
+              ),
             ),
           ),
           if (hasMessages && onReset != null)

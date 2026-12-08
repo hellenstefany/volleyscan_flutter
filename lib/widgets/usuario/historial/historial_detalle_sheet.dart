@@ -15,6 +15,7 @@ Future<void> showHistorialDetalleSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: DashColors.card,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -110,8 +111,10 @@ class _HistorialDetalleSheetBodyState
       maxChildSize: 0.95,
       expand: false,
       builder: (_, scrollController) {
-        return Column(
-          children: [
+        return SafeArea(
+          top: false,
+          child: Column(
+            children: [
             const SizedBox(height: 10),
             Container(
               width: 42,
@@ -279,6 +282,7 @@ class _HistorialDetalleSheetBodyState
               ),
             ),
           ],
+          ),
         );
       },
     );

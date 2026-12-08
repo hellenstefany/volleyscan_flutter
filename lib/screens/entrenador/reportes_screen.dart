@@ -6,6 +6,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/dash_colors.dart';
 import '../../utils/exportador_reportes.dart';
+import '../../widgets/entrenador/coach_page_header.dart';
 import '../../widgets/entrenador/equipos/equipos_common_widgets.dart';
 import '../../widgets/entrenador/gestion/gestion_athlete.dart';
 import '../../widgets/entrenador/reportes/reportes_comparar_tab.dart';
@@ -184,7 +185,6 @@ class _ReportesScreenState extends State<ReportesScreen> {
       color: DashColors.bg,
       child: LayoutBuilder(
         builder: (context, c) {
-          final mobile = c.maxWidth < 640;
           return RefreshIndicator(
             color: DashColors.blue,
             backgroundColor: DashColors.cardDark,
@@ -193,7 +193,7 @@ class _ReportesScreenState extends State<ReportesScreen> {
                 : _cargarInicial(),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(mobile ? 14 : 24, mobile ? 64 : 28, mobile ? 14 : 24, 90),
+              padding: coachPagePadding(c.maxWidth),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1120),

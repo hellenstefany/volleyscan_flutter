@@ -130,9 +130,11 @@ class _CoachAvisosSheetState extends State<CoachAvisosSheet> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         border: Border(top: BorderSide(color: DashColors.coachBorder)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 12, 10),
             child: Row(
@@ -172,17 +174,17 @@ class _CoachAvisosSheetState extends State<CoachAvisosSheet> {
           Flexible(
             child: _loading
                 ? const Padding(
-                    padding: EdgeInsets.all(28),
+                    padding: EdgeInsets.fromLTRB(28, 28, 28, 36),
                     child: CircularProgressIndicator(color: DashColors.blueLight),
                   )
                 : _error.isNotEmpty
                     ? Padding(
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
                         child: Text(_error, style: const TextStyle(color: DashColors.red)),
                       )
                     : _avisos.isEmpty
                         ? const Padding(
-                            padding: EdgeInsets.all(28),
+                            padding: EdgeInsets.fromLTRB(28, 28, 28, 36),
                             child: Text(
                               'No tienes avisos pendientes.',
                               style: TextStyle(color: DashColors.textMuted),
@@ -190,7 +192,7 @@ class _CoachAvisosSheetState extends State<CoachAvisosSheet> {
                           )
                         : ListView.separated(
                             shrinkWrap: true,
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
                             itemCount: _avisos.length,
                             separatorBuilder: (_, _) => const SizedBox(height: 8),
                             itemBuilder: (_, i) {
@@ -236,6 +238,7 @@ class _CoachAvisosSheetState extends State<CoachAvisosSheet> {
                           ),
           ),
         ],
+      ),
       ),
     );
   }

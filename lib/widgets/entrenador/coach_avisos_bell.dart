@@ -48,6 +48,7 @@ class _CoachAvisosBellState extends State<CoachAvisosBell> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => CoachAvisosSheet(
         onNavigate: widget.onNavigate,

@@ -38,7 +38,7 @@ class DashboardHeader extends StatelessWidget {
                     Flexible(
                       child: Text(
                         '¡Hola, $userName!',
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontFamily: 'Poppins',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/equipo.dart';
 import '../../../theme/dash_colors.dart';
+import '../coach_page_header.dart';
 
 /// Cabecera y pestañas ("Registro" / "Niveles") de `RegistroRutinasScreen`.
 class RegistroHeaderAndTabs extends StatelessWidget {
@@ -30,76 +31,47 @@ class RegistroHeaderAndTabs extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          spacing: 16,
-          runSpacing: 12,
-          children: [
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'SEGUIMIENTO',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
-                    color: DashColors.accent2,
+        CoachPageHeader(
+          eyebrow: 'SEGUIMIENTO',
+          title: 'Registro de rutinas',
+          subtitle:
+              'Observa las rutinas que tus deportistas ya completaron y decide cuándo suben de nivel.',
+          trailing: equipos.isNotEmpty
+              ? Container(
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: DashColors.cardDark,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: DashColors.coachBorder),
                   ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Registro de rutinas',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: DashColors.text,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Observa las rutinas que tus deportistas ya completaron y decide cuándo suben de nivel.',
-                  style: TextStyle(fontSize: 13.5, color: DashColors.textMuted),
-                ),
-              ],
-            ),
-            if (equipos.isNotEmpty)
-              Container(
-                height: 40,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: DashColors.cardDark,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: DashColors.coachBorder),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<int?>(
-                    value: equipos.any((e) => e.id == equipoId)
-                        ? equipoId
-                        : null,
-                    dropdownColor: DashColors.cardDark,
-                    style: const TextStyle(
-                      color: DashColors.text,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    items: [
-                      const DropdownMenuItem<int?>(
-                        value: null,
-                        child: Text('Todos mis equipos'),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<int?>(
+                      value: equipos.any((e) => e.id == equipoId)
+                          ? equipoId
+                          : null,
+                      dropdownColor: DashColors.cardDark,
+                      style: const TextStyle(
+                        color: DashColors.text,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
-                      for (final e in equipos)
-                        DropdownMenuItem<int?>(
-                          value: e.id,
-                          child: Text(e.nombre),
+                      items: [
+                        const DropdownMenuItem<int?>(
+                          value: null,
+                          child: Text('Todos mis equipos'),
                         ),
-                    ],
-                    onChanged: onEquipoChanged,
+                        for (final e in equipos)
+                          DropdownMenuItem<int?>(
+                            value: e.id,
+                            child: Text(e.nombre),
+                          ),
+                      ],
+                      onChanged: onEquipoChanged,
+                    ),
                   ),
-                ),
-              ),
-          ],
+                )
+              : null,
         ),
         const SizedBox(height: 18),
         Container(

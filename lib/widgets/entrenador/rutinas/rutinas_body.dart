@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/rutina_entrenador_data.dart';
 import '../../../theme/dash_colors.dart';
+import '../coach_page_header.dart';
 import '../gestion/gestion_athlete.dart';
 import 'rutinas_attention_card.dart';
 import 'rutinas_catalog.dart';
@@ -57,6 +58,8 @@ class RutinasBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ancho = width >= 700;
+    final pad = coachPagePadding(width);
+    final innerW = width - pad.horizontal;
     final right = Column(
       children: [
         RutinasPresetsCard(onLoad: onLoadPreset),
@@ -72,14 +75,14 @@ class RutinasBody extends StatelessWidget {
       onRefresh: onRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
+        padding: pad,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const RutinasHeader(),
             const SizedBox(height: 18),
             RutinasStats(
-              width: width - 32,
+              width: innerW,
               visibles: visibles,
               deportistasCount: deportistas.length,
               today: hoy,
@@ -119,7 +122,7 @@ class RutinasBody extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             RutinasGrid(
-              width: width - 32,
+              width: innerW,
               list: filtered,
               today: hoy,
               emptyMessage: emptyMsg,

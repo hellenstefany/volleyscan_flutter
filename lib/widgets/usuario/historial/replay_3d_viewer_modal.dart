@@ -16,6 +16,7 @@ Future<void> showReplay3dViewerModal(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (_) => _Replay3dViewerSheet(detalle: detalle),
   );
@@ -81,9 +82,11 @@ class _Replay3dViewerSheetState extends State<_Replay3dViewerSheet> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
         border: Border(top: BorderSide(color: DashColors.border2)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 12, 10),
             child: Row(
@@ -236,6 +239,7 @@ class _Replay3dViewerSheetState extends State<_Replay3dViewerSheet> {
               ),
             ),
         ],
+      ),
       ),
     );
   }

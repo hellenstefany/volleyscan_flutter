@@ -5,6 +5,7 @@ import '../../models/registro_rutina_data.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/dash_colors.dart';
+import '../../widgets/entrenador/coach_page_header.dart';
 import '../../widgets/entrenador/registro_rutinas/registro_header_tabs.dart';
 import '../../widgets/entrenador/registro_rutinas/registro_nivel_dialog.dart';
 import '../../widgets/entrenador/registro_rutinas/registro_niveles_tab.dart';
@@ -142,101 +143,110 @@ class _RegistroRutinasScreenState extends State<RegistroRutinasScreen> {
     );
     final sugeridos = listNiv.where((d) => d.avance.sugerencia != null).length;
 
-    return LayoutBuilder(
-      builder: (context, c) {
-        final w = c.maxWidth - 32;
-        return RefreshIndicator(
-          color: DashColors.blueLight,
-          onRefresh: _refrescarTodo,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 90),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                RegistroHeaderAndTabs(
-                  equipos: _equipos,
-                  equipoId: _equipoId,
-                  pestana: _pestana,
-                  pendientesTotal: pendientesTotal,
-                  sugeridos: sugeridos,
-                  onEquipoChanged: (v) {
-                    setState(() {
-                      _equipoId = v;
-                      _atletaId = null;
-                    });
-                    _cargarNiveles();
-                    _cargarRegistro();
-                  },
-                  onSelectRegistro: () {
-                    setState(() {
-                      _estado = 'pendientes';
-                      _pestana = 'registro';
-                    });
-                    _cargarRegistro();
-                  },
-                  onSelectNiveles: () => setState(() => _pestana = 'niveles'),
-                ),
-                const SizedBox(height: 18),
-                if (_pestana == 'registro')
-                  RegistroRutinasTab(
-                    width: w,
-                    estado: _estado,
-                    atletaId: _atletaId,
-                    desde: _desde,
-                    hasta: _hasta,
-                    deportistas: listNiv,
-                    datos: _registro,
-                    cargando: _cargandoReg,
-                    error: _errorReg,
-                    onEstado: (v) {
-                      setState(() => _estado = v);
-                      _cargarRegistro();
-                    },
-                    onAtleta: (v) {
-                      setState(() => _atletaId = v);
-                      _cargarRegistro();
-                    },
-                    onDesde: (v) {
-                      setState(() => _desde = v);
-                      _cargarRegistro();
-                    },
-                    onHasta: (v) {
-                      setState(() => _hasta = v);
-                      _cargarRegistro();
-                    },
-                    onLimpiarFiltros: () {
-                      setState(() {
-                        _atletaId = null;
-                        _desde = '';
-                        _hasta = '';
-                      });
-                      _cargarRegistro();
-                    },
-                    onReintentar: _cargarRegistro,
-                    onRevisar: _abrirRevision,
-                  )
-                else
-                  RegistroNivelesTab(
-                    width: w,
-                    lista: _niveles,
-                    error: _errorNiveles,
-                    onReintentar: _cargarNiveles,
-                    onCambiarNivel: _abrirCambioNivel,
-                    onVerRegistro: (id) {
-                      setState(() {
-                        _atletaId = id;
-                        _estado = 'todas';
-                        _pestana = 'registro';
-                      });
-                      _cargarRegistro();
-                    },
+    return Material(
+      color: DashColors.bg,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final pad = coachPagePadding(c.maxWidth);
+          final w = (c.maxWidth - pad.horizontal).clamp(0.0, 1240.0);
+          return RefreshIndicator(
+            color: DashColors.blueLight,
+            onRefresh: _refrescarTodo,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: pad,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1240),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      RegistroHeaderAndTabs(
+                        equipos: _equipos,
+                        equipoId: _equipoId,
+                        pestana: _pestana,
+                        pendientesTotal: pendientesTotal,
+                        sugeridos: sugeridos,
+                        onEquipoChanged: (v) {
+                          setState(() {
+                            _equipoId = v;
+                            _atletaId = null;
+                          });
+                          _cargarNiveles();
+                          _cargarRegistro();
+                        },
+                        onSelectRegistro: () {
+                          setState(() {
+                            _estado = 'pendientes';
+                            _pestana = 'registro';
+                          });
+                          _cargarRegistro();
+                        },
+                        onSelectNiveles: () => setState(() => _pestana = 'niveles'),
+                      ),
+                      const SizedBox(height: 18),
+                      if (_pestana == 'registro')
+                        RegistroRutinasTab(
+                          width: w,
+                          estado: _estado,
+                          atletaId: _atletaId,
+                          desde: _desde,
+                          hasta: _hasta,
+                          deportistas: listNiv,
+                          datos: _registro,
+                          cargando: _cargandoReg,
+                          error: _errorReg,
+                          onEstado: (v) {
+                            setState(() => _estado = v);
+                            _cargarRegistro();
+                          },
+                          onAtleta: (v) {
+                            setState(() => _atletaId = v);
+                            _cargarRegistro();
+                          },
+                          onDesde: (v) {
+                            setState(() => _desde = v);
+                            _cargarRegistro();
+                          },
+                          onHasta: (v) {
+                            setState(() => _hasta = v);
+                            _cargarRegistro();
+                          },
+                          onLimpiarFiltros: () {
+                            setState(() {
+                              _atletaId = null;
+                              _desde = '';
+                              _hasta = '';
+                            });
+                            _cargarRegistro();
+                          },
+                          onReintentar: _cargarRegistro,
+                          onRevisar: _abrirRevision,
+                        )
+                      else
+                        RegistroNivelesTab(
+                          width: w,
+                          lista: _niveles,
+                          error: _errorNiveles,
+                          onReintentar: _cargarNiveles,
+                          onCambiarNivel: _abrirCambioNivel,
+                          onVerRegistro: (id) {
+                            setState(() {
+                              _atletaId = id;
+                              _estado = 'todas';
+                              _pestana = 'registro';
+                            });
+                            _cargarRegistro();
+                          },
+                        ),
+                    ],
                   ),
-              ],
+                ),
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
