@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../services/api_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../theme/dash_colors.dart';
+import 'dart:convert';
+import 'dart:typed_data';
 
 /// Foto de perfil. Si no hay imagen o falla la carga, muestra las iniciales sobre un degradado.
 /// Soporta URLs de red (`http://`, `https://`), rutas relativas del backend (`/media/...`) y assets locales.
@@ -65,6 +67,25 @@ class ProfileAvatar extends StatelessWidget {
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => fallback,
       );
+    } else if (raw.startsWith('data:image/')) {
+      Uint8List? bytes;
+      final comma = raw.indexOf(',');
+      if (comma != -1) {
+        try {
+          bytes = base64Decode(raw.substring(comma + 1));
+        } catch (_) {
+          bytes = null;
+        }
+      }
+      image = bytes != null
+          ? Image.memory(
+              bytes,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => fallback,
+            )
+          : fallback;
     } else {
       image = Image.asset(
         raw,
