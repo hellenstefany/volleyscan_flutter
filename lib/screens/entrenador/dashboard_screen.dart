@@ -127,7 +127,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, box) => _buildBody(box.maxWidth < 760),
+      builder: (context, box) => _buildBody(box.maxWidth < 900),
     );
   }
 
@@ -154,7 +154,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onRefresh: _cargarTodo,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.all(narrow ? 16 : 28),
+                padding: narrow
+                    ? const EdgeInsets.fromLTRB(16, 16, 16, 90)
+                    : const EdgeInsets.all(28),
                 child: LayoutBuilder(
                   builder: (context, c) {
                     final w = c.maxWidth;

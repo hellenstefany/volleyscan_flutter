@@ -137,7 +137,7 @@ class _AnalisisScreenState extends State<AnalisisScreen> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final narrow = width < 720;
+    final narrow = width < 900;
     final mobileShell = width < 900;
     // En móvil (`width < 900`), `EntrenadorShell` muestra un `FloatingActionButton`
     // centrado sobre la `BottomAppBar`. Reservamos espacio inferior para que el FAB
