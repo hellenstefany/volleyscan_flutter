@@ -13,7 +13,7 @@ class ChatIaService {
 
   static const String _envChatUrl = String.fromEnvironment(
     'CHAT_API_URL',
-    defaultValue: 'http://127.0.0.1:8010',
+    defaultValue: 'https://volleyscan-chat-ia.onrender.com',
   );
 
   /// URL base del servicio FastAPI de Chat IA (default `http://127.0.0.1:8010`).

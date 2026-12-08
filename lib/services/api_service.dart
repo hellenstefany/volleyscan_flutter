@@ -67,10 +67,10 @@ class ApiService {
   /// `flutter run --dart-define=API_URL=http://192.168.1.50:8000/api`
   static const String _envBaseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'http://127.0.0.1:8000/api',
+    defaultValue: 'https://volleyscan-backend.onrender.com/api',
   );
 
-  /// URL base (default `http://127.0.0.1:8000/api` en todas las plataformas).
+  /// URL base (default `https://volleyscan-backend.onrender.com/api` en todas las plataformas).
   static String get baseUrl => _envBaseUrl.endsWith('/')
       ? _envBaseUrl.substring(0, _envBaseUrl.length - 1)
       : _envBaseUrl;
